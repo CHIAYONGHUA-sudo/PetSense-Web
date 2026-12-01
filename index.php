@@ -14,19 +14,16 @@
     <div class="login-box">
         <h1>PetSense</h1>
         <p>Welcome back! Please login.</p>
-        <!-- 表单提交到后面的 PHP 处理文件 -->
-        <form action="login_process.php" method="POST">
+        <form>
             <input type="text" name="username" placeholder="Username" required>
             <input type="password" name="password" placeholder="Password" required>
-            
             <select name="role" required>
                 <option value="">-- Select Your Role --</option>
                 <option value="Customer">Customer</option>
                 <option value="Staff">Staff</option>
                 <option value="Admin">Admin</option>
             </select>
-            
-            <button type="submit">Login</button>
+            <button type="button">Login</button>
         </form>
     </div>
 </body>
