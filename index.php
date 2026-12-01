@@ -3,20 +3,30 @@
 <head>
     <title>PetSense Login</title>
     <style>
-        body { background-color: #f0f4c3; font-family: Arial, sans-serif; text-align: center; padding-top: 50px; }
-        .login-box { background: white; padding: 40px; border-radius: 10px; display: inline-block; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
-        input { display: block; margin: 10px auto; padding: 10px; width: 80%; }
-        button { background-color: #8bc34a; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; }
+        body { background-color: #e6ee9c; font-family: Arial; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .login-box { background: white; padding: 40px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); text-align: center; }
+        input, select { display: block; width: 100%; margin: 10px 0; padding: 10px; box-sizing: border-box; }
+        button { background-color: #8bc34a; color: white; padding: 10px; width: 100%; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; }
+        h1 { color: #558b2f; margin-top: 0; }
     </style>
 </head>
 <body>
     <div class="login-box">
-        <h1 style="color: #558b2f;">PetSense</h1>
-        <p>Welcome to PetSense System</p>
-        <form>
-            <input type="text" placeholder="Username" required>
-            <input type="password" placeholder="Password" required>
-            <button type="button">Login</button>
+        <h1>PetSense</h1>
+        <p>Welcome back! Please login.</p>
+        <!-- 表单提交到后面的 PHP 处理文件 -->
+        <form action="login_process.php" method="POST">
+            <input type="text" name="username" placeholder="Username" required>
+            <input type="password" name="password" placeholder="Password" required>
+            
+            <select name="role" required>
+                <option value="">-- Select Your Role --</option>
+                <option value="Customer">Customer</option>
+                <option value="Staff">Staff</option>
+                <option value="Admin">Admin</option>
+            </select>
+            
+            <button type="submit">Login</button>
         </form>
     </div>
 </body>
