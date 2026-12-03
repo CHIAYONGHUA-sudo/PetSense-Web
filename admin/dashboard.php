@@ -1,1 +1,8 @@
-<h1>Admin Dashboard-To be built by teammate</h1>
+<head>
+<title>Admin Dashboard</title>
+</head>
+
+<body>
+    <h1>Welcome, </h1> <!-- registered user name -->
+    
+</body>

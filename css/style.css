@@ -1,0 +1,127 @@
+/* shared styles for every PetSense page */
+
+/* colour palette */
+:root {
+    --bg: #f1f8e9;
+    --surface: #ffffff;
+    --primary: #7cb342;
+    --primary-dark: #558b2f;
+    --heading: #33691e;
+    --text: #37474f;
+    --muted: #78909c;
+    --border: #c5e1a5;
+    --error: #e53935;
+    --error-dark: #c62828;
+}
+
+body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: Arial;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+}
+
+/* the white box the page content sits in */
+.card {
+    background: var(--surface);
+    padding: 40px;
+    border-radius: 10px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    text-align: center;
+    width: 100%;
+    max-width: 400px;
+    box-sizing: border-box;
+}
+
+h1 {
+    color: var(--heading);
+    margin-top: 0;
+}
+
+p {
+    color: var(--muted);
+}
+
+a {
+    color: var(--primary-dark);
+    text-decoration: none;
+}
+
+input, select {
+    display: block;
+    width: 100%;
+    margin: 10px 0;
+    padding: 10px;
+    box-sizing: border-box;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    color: var(--text);
+    font-size: 14px;
+}
+
+input:focus, select:focus {
+    outline: none;
+    border-color: var(--primary);
+}
+
+button {
+    background-color: var(--primary);
+    color: var(--surface);
+    padding: 10px;
+    width: 100%;
+    margin-top: 10px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 16px;
+}
+
+button:hover {
+    background-color: var(--primary-dark);
+}
+
+/* in-page pop-up, see includes/popup.php */
+.popup {
+    border: none;
+    border-top: 6px solid var(--primary);
+    border-radius: 10px;
+    padding: 30px;
+    width: 90%;
+    max-width: 340px;
+    text-align: center;
+    color: var(--text);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+}
+
+.popup::backdrop {
+    background: rgba(0,0,0,0.4);
+}
+
+.popup h2 {
+    margin-top: 0;
+    color: var(--heading);
+}
+
+.popup p {
+    color: var(--text);
+}
+
+.popup-error {
+    border-top-color: var(--error);
+}
+
+.popup-error h2 {
+    color: var(--error);
+}
+
+.popup-error button {
+    background-color: var(--error);
+}
+
+.popup-error button:hover {
+    background-color: var(--error-dark);
+}
