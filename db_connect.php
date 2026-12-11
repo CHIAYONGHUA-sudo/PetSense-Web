@@ -1,13 +1,13 @@
 <?php
-// here will fill up the real database detail
+// Database connection settings (tables are defined in database/schema.sql)
 $host = "localhost";
 $user = "root";
 $pass = "";
 $dbname = "petsense_db";
 
-$conn = new mysqli($host, $user, $pass, $dbname);
-
-if ($conn->connect_error) {
-    die("Connection failed: " . $conn->connect_error);
+try {
+    $conn = new mysqli($host, $user, $pass, $dbname);
+} catch (mysqli_sql_exception $e) {
+    die("Connection failed: " . $e->getMessage());
 }
 ?>
