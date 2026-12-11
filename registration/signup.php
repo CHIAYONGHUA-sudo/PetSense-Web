@@ -15,7 +15,7 @@ function old($key) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sign Up</title>
-    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/style.css?v=<?= filemtime(__DIR__ . '/../css/style.css') ?>">
     <style>
         .card {
             max-width: 480px;
@@ -43,7 +43,7 @@ function old($key) {
         }
     </style>
 </head>
-<body>
+<body class="center-page">
     <div class="card">
         <h1>PetSense</h1>
         <p>Create your account.</p>
@@ -66,7 +66,6 @@ function old($key) {
             <select name="role" id="role" required>
                 <option value="">-- Select Your Role --</option>
                 <option value="Customer" <?= old('role') == 'Customer' ? 'selected' : '' ?>>Customer</option>
-                <option value="Staff" <?= old('role') == 'Staff' ? 'selected' : '' ?>>Staff</option>
                 <option value="Admin" <?= old('role') == 'Admin' ? 'selected' : '' ?>>Admin</option>
             </select>
 
@@ -74,22 +73,23 @@ function old($key) {
             <div class="table" data-roles="Customer">
                 <!-- tel: phone keypad on mobile, no number spinner, keeps leading 0 and + -->
                 <input type="tel" name="phoneNumber" placeholder="Enter your phone number" autocomplete="tel"
-                       inputmode="tel" pattern="\+?[0-9 \-]{7,19}" maxlength="20"
-                       title="Digits only, optionally starting with + (spaces and dashes allowed)" value="<?= old('phoneNumber') ?>" required>
+                    inputmode="tel" pattern="\+?[0-9 \-]{7,19}" maxlength="20"
+                    title="Digits only, optionally starting with + (spaces and dashes allowed)" value="<?= old('phoneNumber') ?>" required>
             </div>
             <!-- Address (Customer) -->
             <div class="table" data-roles="Customer">
                 <input type="text" name="address" placeholder="Your address" autocomplete="street-address" maxlength="200" value="<?= old('address') ?>" required>
             </div>
 
+            <!-- unnecessary if admin registers staff profile -->
             <!-- Position (Staff) -->
-            <div class="table" data-roles="Staff">
+            <!-- <div class="table" data-roles="Staff">
                 <input type="text" name="position" placeholder="Your position, e.g. Receptionist" maxlength="100" value="<?= old('position') ?>" required>
-            </div>
+            </div> -->
 
-            <!-- Access code (Staff, Admin) -->
-            <div class="table" data-roles="Staff Admin">
-                <input type="password" name="accessCode" placeholder="Access code from your admin" autocomplete="off" required>
+            <!-- Access code (Admin) | "admin-change-me"-->
+            <div class="table" data-roles="Admin">
+                <input type="password" name="accessCode" placeholder="Access code from your admin" autocomplete="one-time-code" required>
             </div>
 
             <button type="submit">Sign Up</button>

@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PetSense Login</title>
-    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/style.css?v=<?= filemtime(__DIR__ . '/../css/style.css') ?>">
     <style>
         .signup-link {
             text-align: left;
@@ -13,7 +13,7 @@
         }
     </style>
 </head>
-<body>
+<body class="center-page">
     <div class="card">
         <h1>PetSense</h1>
         <p>Welcome back! Please login.</p>
@@ -24,8 +24,13 @@
 
             <button type="submit">Login</button>
         </form>
+        <!-- look around without an account; anything that needs one asks you to log in -->
+        <a href="../guest/index.php" class="btn btn-secondary guest-btn">Continue as Guest</a>
         <div class="signup-link">
             Does not have an account? <a href="signup.php">Sign Up</a>
+        </div>
+        <div class="signup-link">
+            <a href="resend-verification.php">Resend verification email</a>
         </div>
     </div>
     <?php include '../includes/popup.php'; ?>
