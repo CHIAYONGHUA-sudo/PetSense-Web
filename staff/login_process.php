@@ -1,4 +1,4 @@
-DEBUG I AM THE REAL FILE
+
 <?php
 // 启动 Session 用来保存登录状态
 session_start();
