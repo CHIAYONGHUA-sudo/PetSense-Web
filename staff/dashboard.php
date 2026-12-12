@@ -101,32 +101,50 @@ if (!isset($_SESSION['username']) || $_SESSION['role'] != 'Staff') {
         <div class="right-section">
             <div class="card">
                 <h2>Pet Status</h2>
-                <table>
-                    <tr>
-                        <th>Pet Name</th>
-                        <th>Status</th>
-                        <th>Est. Pick-up</th>
-                        <th>Record</th>
-                    </tr>
-                    <tr>
-                        <td>Comot</td>
-                        <td class="status-treat">In Treatment</td>
-                        <td>Today, 1325</td>
-                        <td><a href="#">Edit</a></td>
-                    </tr>
-                    <tr>
-                        <td>Pandan</td>
-                        <td>Recovering</td>
-                        <td>26 Nov, 0900</td>
-                        <td><a href="#">Edit</a></td>
-                    </tr>
-                    <tr>
-                        <td>Pondan</td>
-                        <td class="status-ready">Ready</td>
-                        <td>Today, 1650</td>
-                        <td><a href="#">Edit</a></td>
-                    </tr>
-                </table>
+                <div class="card">
+    <h2>Pet Status</h2>
+    <table>
+        <tr>
+            <th>Pet Name</th>
+            <th>Status</th>
+            <th>Est. Pick-up</th>
+            <th>Action</th>
+        </tr>
+        
+        <?php
+        // 连接数据库 (请确保顶部的 db_connect.php 已经被 require)
+        // 为了方便，这里重新连一次（如果你顶部已经连了，删掉这三行即可）
+        $conn = new mysqli("localhost", "root", "", "petsense_db");
+        
+        // 这里我们先查 Appointments 表（假设数据库里有这些数据）
+        // 如果查不到，就用假数据兜底
+        $sql = "SELECT a.appt_id, p.pet_name, a.status 
+                FROM Appointments a 
+                JOIN Pets p ON a.pet_id = p.pet_id 
+                LIMIT 3";
+        $result = $conn->query($sql);
+
+        if ($result && $result->num_rows > 0) {
+            // 如果有数据，循环输出
+            while($row = $result->fetch_assoc()) {
+                $statusClass = ($row['status'] == 'Ready') ? 'status-ready' : 'status-treat';
+                echo "<tr>";
+                echo "<td>" . $row['pet_name'] . "</td>";
+                echo "<td class='" . $statusClass . "'>" . $row['status'] . "</td>";
+                echo "<td>Today</td>";
+                // 这是关键！我们把 appt_id 传给 edit_status.php，让它知道要改哪条记录
+                echo "<td><a href='edit_status.php?appt_id=" . $row['appt_id'] . "' class='btn' style='padding:5px 10px; font-size:12px;'>Edit</a></td>";
+                echo "</tr>";
+            }
+        } else {
+            // 如果数据库里没数据，为了演示，我们写死两行（并带上测试用的 appt_id）
+            echo "<tr><td>Comot</td><td class='status-treat'>In Treatment</td><td>Today</td><td><a href='edit_status.php?appt_id=1' class='btn' style='padding:5px 10px; font-size:12px;'>Edit</a></td></tr>";
+            echo "<tr><td>Pandan</td><td class='status-ready'>Ready</td><td>Today</td><td><a href='edit_status.php?appt_id=2' class='btn' style='padding:5px 10px; font-size:12px;'>Edit</a></td></tr>";
+        }
+        ?>
+        
+    </table>
+</div>
             </div>
         </div>
     </div>
