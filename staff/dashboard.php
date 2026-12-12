@@ -53,7 +53,7 @@ if (!isset($_SESSION['username']) || $_SESSION['role'] != 'Staff') {
 </head>
 <body>
 
-    <!-- 顶部导航 -->
+   
     <div class="navbar">
         <div>PetSense - Staff View</div>
         <div>
@@ -62,9 +62,9 @@ if (!isset($_SESSION['username']) || $_SESSION['role'] != 'Staff') {
     </div>
 
     <div class="container">
-        <!-- 左边主要区域 -->
+      
         <div class="left-section">
-            <!-- 大按钮 -->
+            
             <div class="action-buttons">
                 <button class="action-btn">New Form</button>
                 <button class="action-btn">Submitted Forms</button>
@@ -98,8 +98,6 @@ if (!isset($_SESSION['username']) || $_SESSION['role'] != 'Staff') {
                 </ul>
             </div>
         </div>
-
-        <!-- 右边表格区域 -->
         <div class="right-section">
             <div class="card">
                 <h2>Pet Status</h2>
