@@ -1,6 +1,6 @@
 <?php
 session_start();
-// 如果之后要限制登录，可以把这段注释解开
+// if need to restrict here can use
 /*
 if (!isset($_SESSION['username']) || $_SESSION['role'] != 'Staff') {
     header("Location: ../index.php");
@@ -14,49 +14,39 @@ if (!isset($_SESSION['username']) || $_SESSION['role'] != 'Staff') {
 <head>
     <title>PetSense - Staff Dashboard</title>
     <style>
-        /* 基础样式重置 */
+        /* basic change */
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
         body { background-color: #f4f6f8; color: #333; }
-        
-        /* 顶部导航栏 */
+    
         .navbar { background-color: #9ACD32; padding: 15px 30px; color: #2c3e50; display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 18px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
         
-        /* 主体布局 */
         .container { display: flex; gap: 20px; padding: 30px; max-width: 1200px; margin: 0 auto; }
         
-        /* 左侧区域 */
         .left-section { flex: 2; display: flex; flex-direction: column; gap: 20px; }
         
-        /* 右侧区域 */
         .right-section { flex: 1; }
         
-        /* 卡片通用样式 */
         .card { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
         .card h2 { color: #2E7D32; margin-bottom: 15px; font-size: 20px; }
         
-        /* 顶部按钮区 */
         .action-buttons { display: flex; gap: 15px; }
         .action-btn { flex: 1; background-color: #66BB6A; color: white; padding: 20px; border: none; border-radius: 10px; font-size: 18px; font-weight: bold; cursor: pointer; transition: 0.3s; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
         .action-btn:hover { background-color: #43A047; }
-        
-        /* 数据统计区 */
+       
         .stats-container { display: flex; gap: 15px; }
         .stat-box { flex: 1; background: #f9fbe7; padding: 15px; border-radius: 8px; text-align: center; border: 1px solid #e0e0e0; }
         .stat-box h3 { color: #558B2F; font-size: 24px; margin-bottom: 5px; }
         .stat-box p { font-size: 14px; color: #666; }
         
-        /* 列表样式 */
         .list-group { list-style: none; }
         .list-group li { padding: 12px 0; border-bottom: 1px solid #eee; font-size: 15px; color: #444; }
         .list-group li:last-child { border-bottom: none; }
-        
-        /* 表格样式 */
+      
         table { width: 100%; border-collapse: collapse; margin-top: 10px; }
         th { background-color: #8BC34A; color: white; padding: 12px; text-align: left; }
         td { padding: 12px; border-bottom: 1px solid #eee; }
         tr:hover { background-color: #f1f8e9; }
         
-        /* 状态文字颜色 */
         .status-treat { color: #F57C00; font-weight: bold; }
         .status-ready { color: #388E3C; font-weight: bold; }
     </style>
