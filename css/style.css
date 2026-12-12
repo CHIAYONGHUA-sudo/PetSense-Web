@@ -1,0 +1,821 @@
+/* shared styles for every PetSense page */
+
+/* colour palette */
+:root {
+    --bg: #f1f8e9;
+    --surface: #ffffff;
+    --primary: #7cb342;
+    --primary-dark: #558b2f;
+    --heading: #33691e;
+    --text: #37474f;
+    --muted: #78909c;
+    --border: #c5e1a5;
+    --error: #e53935;
+    --error-dark: #c62828;
+}
+
+/* there are three page layouts:
+   1. main pages (dashboards, forms, ...): plain <body>, nav bar at the top, content below it
+   2. short pages (login, sign up, ...): <body class="center-page">, one box in the middle
+   3. main pages that fit the window (long tables): <body class="full-height">, see below */
+
+/* anything with the hidden attribute stays hidden, even if a class gives it display: flex */
+[hidden] {
+    display: none !important;
+}
+
+/* 1. main pages, also the base for every page */
+body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: Arial;
+    margin: 0;
+}
+
+/* 2. short pages */
+.center-page {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+}
+
+/* main area of a page under the nav bar */
+.container {
+    padding: 20px;
+}
+
+/* 3. main pages that fit the window exactly: the nav bar on top, and the main area fills the rest
+   (a .table-scroll inside it then scrolls, instead of the whole page growing) */
+.full-height {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+}
+
+.full-height > main {
+    flex: 1;
+    min-height: 0; /* lets it shrink to the window instead of growing to fit the table */
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+}
+
+/* the white box the page content sits in */
+.card {
+    background: var(--surface);
+    padding: 40px;
+    border-radius: 10px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    text-align: center;
+    width: 100%;
+    max-width: 400px;
+    box-sizing: border-box;
+}
+
+h1 {
+    color: var(--heading);
+    margin-top: 0;
+}
+
+p {
+    color: var(--muted);
+}
+
+a {
+    color: var(--primary-dark);
+    text-decoration: none;
+}
+
+input, select {
+    display: block;
+    width: 100%;
+    margin: 10px 0;
+    padding: 10px;
+    box-sizing: border-box;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    color: var(--text);
+    font-size: 14px;
+}
+
+input:focus, select:focus {
+    outline: none;
+    border-color: var(--primary);
+}
+
+button {
+    background-color: var(--primary);
+    color: var(--surface);
+    padding: 10px;
+    width: 100%;
+    margin-top: 10px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 16px;
+}
+
+button:hover {
+    background-color: var(--primary-dark);
+}
+
+/* small pop-up in the top-right corner, just below the nav bar; see includes/popup.php */
+.popup {
+    position: fixed;
+    top: 74px;
+    right: 16px;
+    z-index: 30; /* above the nav bar and its menus */
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    width: calc(100% - 32px);
+    max-width: 320px;
+    box-sizing: border-box;
+    padding: 12px 12px 12px 14px;
+    background: var(--surface);
+    border-left: 5px solid var(--primary);
+    border-radius: 8px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+    color: var(--text);
+    font-size: 14px;
+    animation: popup-in 0.3s ease;
+}
+
+.popup-text {
+    flex: 1;
+}
+
+.popup-text strong {
+    display: block;
+    margin-bottom: 2px;
+    color: var(--heading);
+}
+
+.popup-close {
+    width: auto;
+    margin: 0;
+    padding: 0 4px;
+    background: none;
+    color: var(--muted);
+    font-size: 20px;
+    line-height: 1;
+}
+
+.popup-close:hover {
+    background: none;
+    color: var(--text);
+}
+
+.popup-error {
+    border-left-color: var(--error);
+}
+
+.popup-error .popup-text strong {
+    color: var(--error);
+}
+
+/* slides in from the right, and back out when closed */
+.popup-leaving {
+    animation: popup-out 0.3s ease forwards;
+}
+
+@keyframes popup-in {
+    from { opacity: 0; transform: translateX(30px); }
+    to   { opacity: 1; transform: none; }
+}
+
+@keyframes popup-out {
+    to { opacity: 0; transform: translateX(30px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .popup,
+    .popup-leaving {
+        animation: none;
+    }
+}
+
+.nav-bar {
+    display: flex;
+    align-items: stretch; /* items fill the bar's full height */
+    background-color: var(--primary);
+    padding: 0 20px;
+    /* stays at the top of the window while the page scrolls */
+    position: sticky;
+    top: 0;
+    z-index: 20;
+}
+
+.nav-brand {
+    color: var(--surface);
+    font-size: 20px;
+    font-weight: bold;
+    margin-right: 20px;
+    display: flex;
+    align-items: center;
+}
+
+/* a nav item that opens a menu when clicked */
+.dropbox {
+    position: relative;
+}
+
+.dropbox-toggle {
+    background: none;
+    width: auto;
+    height: 100%;
+    margin: 0;
+    padding: 18px 15px;
+    border-radius: 0;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+}
+
+.dropbox-toggle:hover,
+.dropbox.open .dropbox-toggle {
+    background-color: var(--primary-dark);
+}
+
+/* closed: the menu is cut off from the bottom up, so opening it unrolls downwards and closing rolls it back up
+   (the -10px leave room for the shadow) */
+.dropbox-menu {
+    position: absolute;
+    top: calc(100% + 6px); /* small gap so it stands apart from the nav bar */
+    left: 0;
+    min-width: 180px;
+    padding: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.18); /* short shadow */
+    z-index: 10;
+    visibility: hidden;
+    opacity: 0;
+    clip-path: inset(-10px -10px 100% -10px);
+    /* visibility waits until the roll-up has finished, so the links can't be clicked or tabbed to while closed */
+    transition: clip-path 0.25s ease, opacity 0.25s ease, visibility 0s linear 0.25s;
+}
+
+.dropbox.open .dropbox-menu {
+    visibility: visible;
+    opacity: 1;
+    clip-path: inset(-10px -10px -10px -10px);
+    transition: clip-path 0.25s ease, opacity 0.25s ease, visibility 0s;
+}
+
+/* no animation for people who turn motion off in their system settings */
+@media (prefers-reduced-motion: reduce) {
+    .dropbox-menu,
+    .dropbox.open .dropbox-menu {
+        transition: none;
+    }
+}
+
+.dropbox-menu a {
+    display: block;
+    padding: 9px 12px;
+    border-radius: 6px;
+    color: var(--heading);
+}
+
+.dropbox-menu a:hover {
+    background-color: var(--bg);
+    color: var(--primary-dark);
+}
+
+/* nav item whose menu holds the page you are on */
+.nav-bar-highlight {
+    background-color: var(--primary-dark);
+    box-shadow: inset 0 -4px 0 var(--surface); /* white bar along the bottom */
+}
+
+/* the page you are on, inside its menu */
+.dropbox-menu a.drop-box-highlighted {
+    font-weight: bold;
+    padding-left: 22px;
+    background-color: var(--bg);
+}
+
+/* profile menu sits on the far right and opens towards the left */
+.profile {
+    margin-left: auto;
+}
+
+.profile .dropbox-menu {
+    left: auto;
+    right: 0;
+}
+
+/* admin dashboard (admin/dashboard.php) */
+.dash-page {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+.dash-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+    flex: 1; /* fills the window below the nav bar */
+    padding: 20px;
+}
+
+/* lime panel with a double outline */
+.dash-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    background-color: #c3cf3a;
+    border: 5px double #5f6b45;
+    border-radius: 24px;
+    padding: 14px;
+}
+
+.dash-actions {
+    display: flex;
+    gap: 12px;
+}
+
+.dash-btn {
+    flex: 1;
+    background-color: #529b38;
+    color: #ffffff;
+    border: 4px solid #5f6b55;
+    border-radius: 10px;
+    padding: 8px;
+    text-align: center;
+    font-size: 22px;
+    font-weight: bold;
+}
+
+.dash-btn:hover {
+    background-color: #43822d;
+}
+
+.dash-btn-big {
+    font-size: 28px;
+    padding: 18px 8px;
+}
+
+.dash-stats {
+    display: flex;
+    gap: 12px;
+}
+
+.dash-stat {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background-color: #dcefd6;
+    border-radius: 6px;
+    padding: 14px 6px;
+    font-size: 17px;
+}
+
+.dash-stat-number {
+    color: #2e6b46;
+    font-size: 26px;
+    font-weight: bold;
+}
+
+/* pale green info box (Staff Accounts, System Status) */
+.dash-box {
+    background-color: #dcefd6;
+    border-radius: 16px;
+    padding: 4px 20px 10px;
+    font-size: 18px;
+}
+
+.dash-box-grow {
+    flex: 1;
+}
+
+.dash-box h2 {
+    color: #2e6b46;
+    font-size: 24px;
+    margin: 16px 0 8px;
+}
+
+.dash-box ul {
+    margin: 0;
+    padding-left: 20px;
+}
+
+.dash-box li {
+    margin-bottom: 12px;
+}
+
+.dash-box p {
+    color: var(--text);
+}
+
+.dash-title {
+    color: #000000;
+    font-size: 30px;
+    text-align: center;
+    margin: 6px 0 0;
+}
+
+.dash-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 17px;
+}
+
+.dash-table th,
+.dash-table td {
+    border: 2px solid #ffffff;
+    padding: 10px;
+}
+
+.dash-table th {
+    background-color: #529b38;
+    color: #ffffff;
+}
+
+.dash-table tbody tr:nth-child(odd) {
+    background-color: #d3e2cf;
+}
+
+.dash-table tbody tr:nth-child(even) {
+    background-color: #e8f0e6;
+}
+
+.dash-table .num {
+    text-align: right;
+}
+
+/* stack the two panels on narrow screens */
+@media (max-width: 900px) {
+    .dash-grid {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+}
+
+/* list pages, e.g. admin/manage-staff.php */
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+/* a link that looks like a button */
+.btn {
+    display: inline-block;
+    background-color: var(--primary);
+    color: var(--surface);
+    padding: 10px 18px;
+    border-radius: 5px;
+    font-size: 16px;
+}
+
+.btn:hover {
+    background-color: var(--primary-dark);
+}
+
+/* button and link versions of .btn look the same */
+button.btn {
+    width: auto;
+    margin: 0;
+}
+
+.btn-small {
+    padding: 5px 12px;
+    font-size: 14px;
+}
+
+.btn-danger {
+    background-color: var(--error);
+}
+
+.btn-danger:hover {
+    background-color: var(--error-dark);
+}
+
+/* switch between two views of a page */
+.tabs {
+    display: flex;
+    gap: 4px;
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px;
+}
+
+.tab {
+    padding: 8px 16px;
+    border-radius: 6px;
+    color: var(--heading);
+}
+
+.tab:hover {
+    background-color: var(--bg);
+}
+
+.tab-active,
+.tab-active:hover {
+    background-color: var(--primary);
+    color: var(--surface);
+    font-weight: bold;
+}
+
+/* with js/tabs.js: the green background is a pill that slides between tabs */
+.tabs.has-pill {
+    position: relative;
+}
+
+.tab-pill {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 4px;
+    background-color: var(--primary);
+    border-radius: 6px;
+    transition: transform 0.25s ease, width 0.25s ease;
+}
+
+.tabs.has-pill .tab {
+    position: relative; /* text sits above the pill */
+    transition: color 0.25s ease;
+}
+
+.tabs.has-pill .tab-active {
+    background-color: transparent;
+}
+
+/* the table that was switched to fades and slides in */
+.tab-panel-enter {
+    animation: tab-panel-in 0.25s ease;
+}
+
+@keyframes tab-panel-in {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tab-pill,
+    .tabs.has-pill .tab {
+        transition: none;
+    }
+
+    .tab-panel-enter {
+        animation: none;
+    }
+}
+
+/* Edit and Delete side by side in a table cell (the cell itself stays a normal table cell) */
+.actions {
+    white-space: nowrap;
+}
+
+.actions form {
+    display: inline-block;
+    margin: 0 0 0 6px;
+}
+
+/* filter bar above a table, see js/table-filter.js */
+.filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.filter-bar input,
+.filter-bar select {
+    width: auto;
+    flex: 1 1 140px;
+    max-width: 240px;
+    margin: 0;
+    background-color: var(--surface);
+}
+
+.filter-bar .filter-clear {
+    align-self: center;
+}
+
+/* scroll area for a long table; the header row stays on top while scrolling */
+.table-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    border-radius: 6px;
+}
+
+.table-scroll thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+}
+
+/* columns keep the widths in <colgroup>; text that doesn't fit ends in "..." (hover shows it in full via title) */
+.table-fixed {
+    table-layout: fixed;
+}
+
+.table-fixed td {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* filtered tables: stripes follow the visible rows, set by js/table-filter.js */
+.dash-table.filtered tbody tr {
+    background-color: #e8f0e6;
+}
+
+.dash-table.filtered tbody tr.row-odd {
+    background-color: #d3e2cf;
+}
+
+/* pages with one form in a box under the nav bar, e.g. admin/add-staff.php */
+.form-page {
+    align-items: center; /* centres the box (main is a column, see .full-height) */
+    padding: 30px 20px;
+    overflow-y: auto;
+}
+
+.form-card {
+    max-width: 640px;
+    text-align: left;
+    flex-shrink: 0;
+}
+
+/* two fields per row, one per row on narrow screens */
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 16px;
+}
+
+@media (max-width: 600px) {
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* a label above its input */
+.field span {
+    display: block;
+    margin-top: 6px;
+    font-size: 14px;
+    font-weight: bold;
+    color: var(--heading);
+}
+
+.field input {
+    margin: 4px 0 0;
+}
+
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 24px;
+}
+
+.btn-secondary {
+    background-color: var(--bg);
+    color: var(--heading);
+    border: 1px solid var(--border);
+}
+
+.btn-secondary:hover {
+    background-color: var(--border);
+}
+
+/* small label inside a table cell, e.g. "Draft" in admin/manage-staff.php */
+.badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 10px;
+    background-color: var(--muted);
+    color: var(--surface);
+    font-size: 13px;
+    font-weight: bold;
+}
+
+/* draft rows read as unfinished */
+.draft-row td {
+    font-style: italic;
+    color: var(--muted);
+}
+
+.draft-row td.actions {
+    font-style: normal;
+}
+
+/* buttons are never cut off with "..." */
+.table-fixed td.actions {
+    overflow: visible;
+    text-overflow: clip;
+}
+
+/* page toggle above a form box, e.g. Staff | Customer on admin/add-staff.php */
+.form-toggle {
+    flex-shrink: 0;
+    margin-bottom: 16px;
+}
+
+/* link under a pop-up's message */
+.popup-link {
+    display: inline-block;
+    margin-top: 6px;
+    font-weight: bold;
+    text-decoration: underline;
+}
+
+/* "Continue as Guest" under the login button */
+.guest-btn {
+    display: block;
+    margin-top: 10px;
+}
+
+/* right side of the guest nav bar: Log In and Sign Up instead of the profile menu */
+.nav-actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.nav-link {
+    color: var(--surface);
+}
+
+.nav-link:hover {
+    text-decoration: underline;
+}
+
+/* a white button on the green nav bar */
+.btn-light {
+    background-color: var(--surface);
+    color: var(--primary-dark);
+    font-weight: bold;
+}
+
+.btn-light:hover {
+    background-color: var(--bg);
+}
+
+/* "Pending" label on a sign-up waiting for approval */
+.badge-warning {
+    background-color: #ef8f00;
+}
+
+/* Approve and Reject side by side */
+.actions form button + button {
+    margin-left: 6px;
+}
+
+/* a cell that wraps onto more lines instead of ending in "...", e.g. Role with its Pending / Unverified labels */
+.table-fixed td.wrap {
+    white-space: normal;
+}
+
+.table-fixed td.wrap .badge {
+    margin: 2px 0;
+}
+
+/* the first button group in a cell starts flush */
+.actions form:first-child {
+    margin-left: 0;
+}
+
+/* same height on every page, with or without the profile icon */
+.nav-bar {
+    min-height: 62px;
+}
+
+/* read-only guests (see includes/auth.php): anything marked no-guest is hidden */
+.guest-view .no-guest {
+    display: none !important;
+}
+
+/* note under the nav bar telling guests they can only look */
+.guest-banner {
+    background-color: #fff4d6;
+    color: var(--text);
+    border-bottom: 1px solid #f0d58a;
+    padding: 10px 20px;
+    font-size: 14px;
+}
+
+.guest-banner a {
+    font-weight: bold;
+    text-decoration: underline;
+}
