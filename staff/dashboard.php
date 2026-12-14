@@ -66,7 +66,7 @@ if (!isset($_SESSION['username']) || $_SESSION['role'] != 'Staff') {
         <div class="left-section">
             
             <div class="action-buttons">
-                <button class="action-btn">New Form</button>
+                <a class="action-btn" href="../form/submit.php">New Form</a>
                 <button class="action-btn">Submitted Forms</button>
                 <button class="action-btn">Staff Form</button>
             </div>
