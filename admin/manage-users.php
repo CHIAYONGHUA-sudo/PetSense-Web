@@ -1,38 +1,53 @@
 <?php
 session_start();
 
-// only a logged-in Admin may see this page
 if (($_SESSION['role'] ?? '') != "Admin") {
     $_SESSION['popup'] = ['type' => 'error', 'message' => 'Please log in as an admin to view that page.'];
     header("Location: ../registration/index.php");
     exit();
 }
 
-// token for the delete buttons, so other sites can't trigger a delete
 if (empty($_SESSION['csrf'])) {
     $_SESSION['csrf'] = bin2hex(random_bytes(16));
 }
 
 require '../db_connect.php';
+require '../includes/staff-codes.php';
 
 $view = ($_GET['view'] ?? '') == 'users' ? 'users' : 'staff';
 
+fillMissingStaffCodes($conn);
+
 $result = $conn->query("
     SELECT user_id, CONCAT('DOC-', LPAD(doctor_id, 2, '0')) AS code, doctor_fullName AS name,
-           CONCAT('Doctor (', doctor_specialization, ')') AS position
+        CONCAT('Doctor (', doctor_specialization, ')') AS position, 1 AS is_doctor
     FROM Doctors
     UNION ALL
-    SELECT user_id, CONCAT('STF-', LPAD(staff_id, 2, '0')), staff_fullName, staff_position
+    SELECT user_id, staff_code, staff_fullName, staff_position, 0
     FROM Staffs
     ORDER BY code
 ");
 $staffRows = $result->fetch_all(MYSQLI_ASSOC);
 
-// staff profiles saved as drafts, shown at the end of the Staff table
+// drafts, listed after the staff
 $result = $conn->query("SELECT draft_id, draft_fullName, draft_position FROM StaffDrafts ORDER BY draft_id");
 $draftRows = $result->fetch_all(MYSQLI_ASSOC);
 
-$result = $conn->query("SELECT user_id, username, user_email, user_role, created_at, user_emailVerified, user_approved FROM Users ORDER BY user_approved, user_id");
+$result = $conn->query("
+    SELECT u.user_id, u.username, u.user_email, u.user_role, u.created_at, u.user_emailVerified, u.user_approved,
+        COALESCE(
+            s.staff_code,
+            CONCAT('DOC-', LPAD(d.doctor_id, 2, '0')),
+            CONCAT('CST-', LPAD(c.customer_id, 2, '0')),
+            CONCAT(IF(u.user_role = 'Admin', 'ADM-', 'USR-'), LPAD(u.user_id, 2, '0'))
+        ) AS code,
+        s.staff_id IS NOT NULL AS is_staff, c.customer_id IS NOT NULL AS is_customer
+    FROM Users u
+    LEFT JOIN Staffs s    ON s.user_id = u.user_id
+    LEFT JOIN Doctors d   ON d.user_id = u.user_id
+    LEFT JOIN Customers c ON c.user_id = u.user_id
+    ORDER BY u.user_approved, u.user_id
+");
 $userRows = $result->fetch_all(MYSQLI_ASSOC);
 
 $conn->close();
@@ -93,12 +108,13 @@ $conn->close();
 
     <main class="container">
         <div class="page-header">
-            <!-- switches between the staff-only table and the all-users table -->
             <div class="tabs">
                 <a href="?view=staff" class="tab <?= $view == 'staff' ? 'tab-active' : '' ?>" data-tab="staff">Staff</a>
                 <a href="?view=users" class="tab <?= $view == 'users' ? 'tab-active' : '' ?>" data-tab="users">All Users</a>
             </div>
-            <a href="add-staff.php" class="btn">Add New Staff</a>
+            <!-- button follows the active tab -->
+            <a href="add-staff.php" class="btn tab-panel" data-tab="staff" <?= $view == 'staff' ? '' : 'hidden' ?>>Add New Staff</a>
+            <a href="../view/view-customer.php" class="btn tab-panel" data-tab="users" <?= $view == 'users' ? '' : 'hidden' ?>>Add New Customer</a>
         </div>
 
         <!-- filters changes based on the active table -->
@@ -126,7 +142,6 @@ $conn->close();
                 <select data-col="3" aria-label="Filter by role">
                     <option value="">All roles</option>
                 </select>
-                <!-- data-sort="none": months stay in date order instead of A-Z -->
                 <select data-col="4" data-sort="none" aria-label="Filter by month joined">
                     <option value="">Any month joined</option>
                 </select>
@@ -134,7 +149,6 @@ $conn->close();
             </div>
         </div>
 
-        <!-- fills the rest of the window and scrolls inside it, with the header row staying on top -->
         <div class="staff-table table-scroll">
             <div class="tab-panel" data-tab="staff" <?= $view == 'staff' ? '' : 'hidden' ?>>
                 <table class="dash-table table-fixed" id="staff-list">
@@ -142,7 +156,7 @@ $conn->close();
                         <col style="width: 7em;">    <!-- Staff ID -->
                         <col>                        <!-- Staff Name -->
                         <col>                        <!-- Staff Position -->
-                        <col style="width: 12em;">   <!-- blank (Edit / Delete, or Edit Draft / Delete) -->
+                        <col style="width: 12em;">   <!-- actions -->
                     </colgroup>
                     <thead>
                         <tr>
@@ -156,14 +170,18 @@ $conn->close();
                     <tbody>
                         <?php foreach ($staffRows as $row): ?>
                             <tr>
-                                <td><?= $row['code'] ?></td>
+                                <td><?= htmlspecialchars($row['code']) ?></td>
                                 <td><?= htmlspecialchars($row['name']) ?></td>
                                 <td><?= htmlspecialchars($row['position']) ?></td>
                                 <td class="actions">
-                                    <a href="../view/admin/view-staff.php?id=<?= $row['user_id'] ?>" class="btn btn-small">Edit</a>
-                                    <form action="delete-staff.php" method="POST"
-                                          onsubmit="return confirm('Delete <?= htmlspecialchars(addslashes($row['name'])) ?>? This removes their account.');">
-                                        <input type="hidden" name="userId" value="<?= $row['user_id'] ?>">
+                                    <!-- no edit page for doctors yet -->
+                                    <?php if (!$row['is_doctor']): ?>
+                                        <a href="../view/admin/view-staff.php?id=<?= $row['user_id'] ?>" class="btn btn-small">Edit</a>
+                                    <?php endif; ?>
+                                    <form action="delete.php" method="POST"
+                                        onsubmit="return confirm('Delete <?= htmlspecialchars(addslashes($row['name'])) ?>? This removes their account.');">
+                                        <input type="hidden" name="type" value="staff">
+                                        <input type="hidden" name="id" value="<?= $row['user_id'] ?>">
                                         <input type="hidden" name="csrf" value="<?= $_SESSION['csrf'] ?>">
                                         <button type="submit" class="btn btn-small btn-danger">Delete</button>
                                     </form>
@@ -171,16 +189,17 @@ $conn->close();
                             </tr>
                         <?php endforeach; ?>
                         <?php foreach ($draftRows as $draft): ?>
-                            <!-- a draft: no account yet, so it has no staff ID -->
+                            <!-- drafts have no staff ID -->
                             <tr class="draft-row">
                                 <td><span class="badge">Draft</span></td>
                                 <td><?= htmlspecialchars($draft['draft_fullName'] ?: '(no name yet)') ?></td>
                                 <td><?= htmlspecialchars($draft['draft_position'] ?? '') ?></td>
                                 <td class="actions">
                                     <a href="add-staff.php?draft=<?= $draft['draft_id'] ?>" class="btn btn-small">Edit Draft</a>
-                                    <form action="delete-draft.php" method="POST"
-                                          onsubmit="return confirm('Delete this draft?');">
-                                        <input type="hidden" name="draftId" value="<?= $draft['draft_id'] ?>">
+                                    <form action="delete.php" method="POST"
+                                        onsubmit="return confirm('Delete this draft?');">
+                                        <input type="hidden" name="type" value="draft">
+                                        <input type="hidden" name="id" value="<?= $draft['draft_id'] ?>">
                                         <input type="hidden" name="csrf" value="<?= $_SESSION['csrf'] ?>">
                                         <button type="submit" class="btn btn-small btn-danger">Delete</button>
                                     </form>
@@ -202,7 +221,7 @@ $conn->close();
                         <col>                        <!-- Email -->
                         <col style="width: 7em;">    <!-- Role -->
                         <col style="width: 8.5em;">  <!-- Joined -->
-                        <col style="width: 10em;">   <!-- blank (Edit / Delete) -->
+                        <col style="width: 10em;">   <!-- actions -->
                     </colgroup>
                     <thead>
                         <tr>
@@ -218,21 +237,20 @@ $conn->close();
                     <tbody>
                         <?php foreach ($userRows as $row): ?>
                             <tr>
-                                <td style="text-align: center;"><?= $row['user_id'] ?></td>
+                                <td><?= htmlspecialchars($row['code']) ?></td>
                                 <td><?= htmlspecialchars($row['username']) ?></td>
                                 <td><?= htmlspecialchars($row['user_email']) ?></td>
-                                <!-- data-filter-value: the Role filter still matches the role alone, without the labels -->
+                                <!-- filter on the role, not the labels -->
                                 <td class="wrap" data-filter-value="<?= $row['user_role'] ?>">
                                     <?= $row['user_role'] ?>
                                     <?php if (!$row['user_approved']): ?><span class="badge badge-warning">Pending</span><?php endif; ?>
                                     <?php if (!$row['user_emailVerified']): ?><span class="badge">Unverified</span><?php endif; ?>
                                 </td>
-                                <!-- data-filter-value: the month filter matches "Dec 2026", not the full date -->
+                                <!-- filter by month, e.g. "Dec 2026" -->
                                 <td data-filter-value="<?= date('M Y', strtotime($row['created_at'])) ?>"><?= date('d M Y', strtotime($row['created_at'])) ?></td>
                                 <td class="actions">
-                                    <!-- these go to customer pages, so only customers get the buttons; staff are handled in the Staff tab -->
                                     <?php if (!$row['user_approved']): ?>
-                                        <!-- signed up and waiting for an admin; see approve-user.php -->
+                                        <!-- pending approval -->
                                         <form action="approve-user.php" method="POST">
                                             <input type="hidden" name="userId" value="<?= $row['user_id'] ?>">
                                             <input type="hidden" name="csrf" value="<?= $_SESSION['csrf'] ?>">
@@ -241,10 +259,18 @@ $conn->close();
                                                     onclick="return confirm('Reject <?= htmlspecialchars(addslashes($row['username'])) ?>? This removes their sign-up.');">Reject</button>
                                         </form>
                                     <?php elseif ($row['user_role'] != 'Admin'): ?>
-                                        <a href="../view/view-customer.php?id=<?= $row['user_id'] ?>" class="btn btn-small">Edit</a>
-                                        <form action="delete-customer.php" method="POST"
-                                              onsubmit="return confirm('Delete <?= htmlspecialchars(addslashes($row['username'])) ?>? This removes their account.');">
-                                            <input type="hidden" name="userId" value="<?= $row['user_id'] ?>">
+                                        <!-- customers use the customer pages, staff/doctors the staff pages (doctors have no edit page yet) -->
+                                        <?php $isCustomer = $row['user_role'] == 'Customer'; ?>
+                                        <?php if ($isCustomer && $row['is_customer']): ?>
+                                            <a href="../view/view-customer.php?id=<?= $row['user_id'] ?>" class="btn btn-small">Edit</a>
+                                        <?php elseif ($row['is_staff']): ?>
+                                            <a href="../view/admin/view-staff.php?id=<?= $row['user_id'] ?>" class="btn btn-small">Edit</a>
+                                        <?php endif; ?>
+                                        <form action="delete.php" method="POST"
+                                            onsubmit="return confirm('Delete <?= htmlspecialchars(addslashes($row['username'])) ?>? This removes their account.');">
+                                            <input type="hidden" name="type" value="<?= $isCustomer ? 'customer' : 'staff' ?>">
+                                            <input type="hidden" name="id" value="<?= $row['user_id'] ?>">
+                                            <input type="hidden" name="return" value="users">
                                             <input type="hidden" name="csrf" value="<?= $_SESSION['csrf'] ?>">
                                             <button type="submit" class="btn btn-small btn-danger">Delete</button>
                                         </form>

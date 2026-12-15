@@ -1,7 +1,7 @@
 <?php
 session_start();
 
-// what the user typed last time, refilled after a failed sign-up (never the password)
+// refill after a failed sign-up (no password)
 $old = $_SESSION['old'] ?? [];
 unset($_SESSION['old']);
 function old($key) {
@@ -71,7 +71,7 @@ function old($key) {
 
             <!-- Phone (Customer) -->
             <div class="table" data-roles="Customer">
-                <!-- tel: phone keypad on mobile, no number spinner, keeps leading 0 and + -->
+                <!-- tel keeps leading 0 and + -->
                 <input type="tel" name="phoneNumber" placeholder="Enter your phone number" autocomplete="tel"
                     inputmode="tel" pattern="\+?[0-9 \-]{7,19}" maxlength="20"
                     title="Digits only, optionally starting with + (spaces and dashes allowed)" value="<?= old('phoneNumber') ?>" required>

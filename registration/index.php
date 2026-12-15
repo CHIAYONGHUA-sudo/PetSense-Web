@@ -24,7 +24,6 @@
 
             <button type="submit">Login</button>
         </form>
-        <!-- look around without an account; anything that needs one asks you to log in -->
         <a href="../guest/index.php" class="btn btn-secondary guest-btn">Continue as Guest</a>
         <div class="signup-link">
             Does not have an account? <a href="signup.php">Sign Up</a>

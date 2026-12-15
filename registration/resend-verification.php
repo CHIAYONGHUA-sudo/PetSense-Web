@@ -1,5 +1,5 @@
 <?php
-// sends a fresh verification link to an account that hasn't verified its email yet
+// resend the verification link
 session_start();
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
@@ -14,11 +14,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $user = $stmt->get_result()->fetch_assoc();
     $stmt->close();
 
-    // the same answer either way, so this page can't be used to find out who has an account
+    // same reply either way, so it can't reveal who has an account
     $popup = ['type' => 'success', 'message' => "If $email belongs to an account that still needs verifying, a new link is on its way. Older links stop working."];
     if ($user) {
         $sent = sendVerification($conn, $user['user_id'], $email, $user['username']);
-        if (!empty($sent['link'])) { // email not set up yet: show the link (test mode only)
+        if (!empty($sent['link'])) { // test mode
             $popup = ['type' => 'success', 'message' => $sent['message'], 'link' => $sent['link'], 'linkText' => 'Verify my email'];
         } elseif (!$sent['ok']) {
             $popup = ['type' => 'error', 'message' => "The email couldn't be sent, please try again later."];

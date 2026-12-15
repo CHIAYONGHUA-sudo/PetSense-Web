@@ -1,6 +1,4 @@
-// tabs: .tab links with data-tab switch between .tab-panel blocks with the same data-tab, without reloading
-// a green pill slides behind the active tab, and the new panel fades in
-// without JavaScript the tabs still work as normal links (?view=...)
+// .tab[data-tab] switches .tab-panel without reloading; falls back to ?view= links
 document.querySelectorAll('.tabs').forEach(tabs => {
     const tabLinks = tabs.querySelectorAll('.tab');
     const panels = document.querySelectorAll('.tab-panel');
@@ -12,13 +10,13 @@ document.querySelectorAll('.tabs').forEach(tabs => {
 
     function movePill(tab) {
         pill.style.width = tab.offsetWidth + 'px';
-        pill.style.transform = 'translateX(' + (tab.offsetLeft - 4) + 'px)'; // 4px: the .tabs padding
+        pill.style.transform = 'translateX(' + (tab.offsetLeft - 4) + 'px)'; // minus .tabs padding
     }
 
-    // place the pill under the active tab without animating on page load
+    // no animation on load
     pill.style.transition = 'none';
     movePill(tabs.querySelector('.tab-active') || tabLinks[0]);
-    pill.offsetWidth; // apply the position before turning the transition back on
+    pill.offsetWidth; // force reflow
     pill.style.transition = '';
 
     tabLinks.forEach(tab => {
@@ -35,11 +33,11 @@ document.querySelectorAll('.tabs').forEach(tabs => {
                 panel.classList.toggle('tab-panel-enter', show);
             });
 
-            // keep the address in step, so a refresh or bookmark opens this tab
+            // keep the tab on refresh
             history.replaceState(null, '', tab.getAttribute('href'));
         });
     });
 
-    // the pill's size depends on the text, so re-measure if the window changes
+    // re-measure on resize
     window.addEventListener('resize', () => movePill(tabs.querySelector('.tab-active')));
 });

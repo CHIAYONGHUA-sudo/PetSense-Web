@@ -1,7 +1,7 @@
 <?php
 session_start();
 
-// only a logged-in Admin may see this page
+// admin only
 if (($_SESSION['role'] ?? '') != "Admin") {
     $_SESSION['popup'] = ['type' => 'error', 'message' => 'Please log in as an admin to view that page.'];
     header("Location: ../registration/index.php");
@@ -10,7 +10,7 @@ if (($_SESSION['role'] ?? '') != "Admin") {
 
 require '../db_connect.php';
 
-// runs a query that returns one number, e.g. a COUNT or SUM
+// returns a single value (COUNT, SUM, ...)
 function getNumber($conn, $sql, $params = []) {
     $stmt = $conn->prepare($sql);
     if ($params) {
@@ -22,14 +22,14 @@ function getNumber($conn, $sql, $params = []) {
     return $value ?? 0;
 }
 
-// numbers for the three boxes
+// stat boxes
 $totalUsers   = getNumber($conn, "SELECT COUNT(*) FROM Users");
 $totalAppts   = getNumber($conn, "SELECT COUNT(*) FROM Appointments");
 $doctorCount  = getNumber($conn, "SELECT COUNT(*) FROM Doctors");
 $staffCount   = getNumber($conn, "SELECT COUNT(*) FROM Staffs");
 $activeStaff  = $doctorCount + $staffCount;
 
-// staff status: who is on leave today, and overtime this month
+// on leave today + OT this month
 $today        = date('Y-m-d');
 $monthStart   = date('Y-m-01');
 $onEL         = getNumber($conn, "SELECT COUNT(DISTINCT user_id) FROM StaffLeaves WHERE leave_type = 'EL' AND ? BETWEEN leave_start AND leave_end", [$today]);
@@ -38,7 +38,7 @@ $workingToday = $activeStaff - $onEL - $onAL;
 $otHours      = getNumber($conn, "SELECT SUM(ot_hours) FROM StaffOvertimes WHERE ot_date >= ?", [$monthStart]);
 $otPeople     = getNumber($conn, "SELECT COUNT(DISTINCT user_id) FROM StaffOvertimes WHERE ot_date >= ?", [$monthStart]);
 
-// monthly income table: the last 3 months, oldest first
+// income, last 3 months
 $months = [];
 for ($i = 2; $i >= 0; $i--) {
     $start = date('Y-m-01', strtotime("first day of -$i month"));
@@ -47,7 +47,7 @@ for ($i = 2; $i >= 0; $i--) {
         'label'    => date('M Y', strtotime($start)),
         'visits'   => getNumber($conn, "SELECT COUNT(*) FROM Appointments WHERE appt_status = 'Completed' AND appt_date >= ? AND appt_date < ?", [$start, $end]),
         'newUsers' => getNumber($conn, "SELECT COUNT(*) FROM Users WHERE created_at >= ? AND created_at < ?", [$start, $end]),
-        'income'   => getNumber($conn, "SELECT SUM(cost) FROM Payments WHERE payment_status = 'Paid' AND payment_date >= ? AND payment_date < ?", [$start, $end]),
+        'income'   => getNumber($conn, "SELECT SUM(paid_amount) FROM Payments WHERE payment_status <> 'Refunded' AND payment_date >= ? AND payment_date < ?", [$start, $end]),
     ];
 }
 
@@ -63,7 +63,6 @@ $conn->close();
 </head>
 
 <body class="dash-page">
-    <!-- each .dropbox opens its menu on click, see js/dropdown.js -->
     <nav class="nav-bar">
         <a href="dashboard.php" class="nav-brand">PetSense</a>
         <div class="dropbox">
@@ -90,8 +89,7 @@ $conn->close();
         <div class="dropbox">
             <button type="button" class="dropbox-toggle" aria-expanded="false">Admin</button>
             <div class="dropbox-menu">
-                <a href="manage-users.php">Manage Staff</a>
-                <a href="manage-user.php">Manage Customers</a>
+                <a href="manage-users.php">Manage Users</a>
                 <a href="appointments.php">Appointments</a>
                 <a href="payments/payment-sheet.php">Payments</a>
             </div>
@@ -110,7 +108,7 @@ $conn->close();
         </div>
     </nav>
 
-    <!-- add-staff.php, manage-users.php and the export pages are placeholders still to be made -->
+    <!-- TODO: export pages -->
     <main class="dash-grid">
         <section class="dash-panel">
             <div class="dash-actions">

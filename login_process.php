@@ -6,20 +6,18 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $username = $_POST['username'];
     $password = $_POST['password'];
 
-    // look up the user with a prepared statement (prevents SQL injection)
-    // usernames are unique, so the role comes from the database instead of the form
+    // role comes from the DB, not the form
     $stmt = $conn->prepare("SELECT user_password, user_role, user_emailVerified, user_approved FROM Users WHERE username = ?");
     $stmt->bind_param("s", $username);
     $stmt->execute();
     $user = $stmt->get_result()->fetch_assoc();
     $stmt->close();
 
-    // check the typed password against the stored hash
     if ($user && password_verify($password, $user['user_password'])) {
-        // the right password, but the account isn't ready yet (checked only after the password, so it reveals nothing to others)
+        // checked after the password so it leaks nothing
         if (!$user['user_emailVerified']) {
             $_SESSION['popup'] = ['type' => 'error', 'message' => "Please verify your email first: open the link we sent you.",
-                                  'link' => 'resend-verification.php', 'linkText' => 'Resend verification email'];
+                'link' => 'resend-verification.php', 'linkText' => 'Resend verification email'];
             header("Location: registration/index.php");
             exit();
         }

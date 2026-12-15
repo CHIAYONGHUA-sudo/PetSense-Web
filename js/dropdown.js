@@ -1,4 +1,4 @@
-// nav bar dropdowns: click a .dropbox-toggle to open its menu, only one menu open at a time
+// nav dropdowns, one open at a time
 const dropboxes = document.querySelectorAll('.dropbox');
 
 function closeAll(except) {
@@ -19,7 +19,7 @@ dropboxes.forEach(box => {
     });
 });
 
-// clicking anywhere else, or pressing Esc, closes the open menu
+// click outside or Esc to close
 document.addEventListener('click', (e) => {
     if (!e.target.closest('.dropbox')) closeAll();
 });

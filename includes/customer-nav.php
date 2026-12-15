@@ -1,34 +1,59 @@
 <?php
-// nav bar for customer pages, also shown to guests (who get Log In / Sign Up instead of the profile menu,
-// and a banner saying they can only look)
-// the including page sets $root, the path to the project root ('..' from customer/, pets/, form/, ...),
-// and includes includes/auth.php first (for $isGuest)
+// top nav for customers and guests, also used by the shared pages (support/) for every role
+// needs $root (path to project root) and includes/auth.php
+// optional $navCurrent, e.g. 'support/faq.php', highlights that link and its menu
 /** @var string $root */
 /** @var bool   $isGuest */
+$navRole    = $_SESSION['role'] ?? '';
+$navCurrent = $navCurrent ?? '';
+
+// PetSense goes back to each role's own dashboard
+$navHome = [
+    'Admin' => 'admin/dashboard.php',
+    'Staff' => 'staff/dashboard.php',
+][$navRole] ?? 'customer/dashboard.php';
+
+// one dropdown; $items = [path => label], or [path => [label, extra class]]
+$navMenu = function ($label, $items) use ($root, $navCurrent) {
+    $open = isset($items[$navCurrent]);
+    ?>
+    <div class="dropbox">
+        <button type="button" class="dropbox-toggle<?= $open ? ' nav-bar-highlight' : '' ?>" aria-expanded="false"><?= $label ?></button>
+        <div class="dropbox-menu">
+            <?php foreach ($items as $path => $item):
+                [$text, $class] = is_array($item) ? $item : [$item, ''];
+                $isHere = $path == $navCurrent;
+                $class = trim($class . ($isHere ? ' drop-box-highlighted' : '')); ?>
+                <a href="<?= $root ?>/<?= $path ?>"<?= $class ? " class=\"$class\"" : '' ?><?= $isHere ? ' aria-current="page"' : '' ?>><?= $text ?></a>
+            <?php endforeach; ?>
+        </div>
+    </div>
+    <?php
+};
 ?>
 <nav class="nav-bar">
-    <a href="<?= $root ?>/customer/dashboard.php" class="nav-brand">PetSense</a>
-    <div class="dropbox">
-        <button type="button" class="dropbox-toggle" aria-expanded="false">PetForm</button>
-        <div class="dropbox-menu">
-            <a href="<?= $root ?>/form/overview.php">Overview</a>
-            <a href="<?= $root ?>/form/submit.php" class="no-guest">Submit a Form</a>
-        </div>
-    </div>
-    <div class="dropbox">
-        <button type="button" class="dropbox-toggle" aria-expanded="false">My Pets</button>
-        <div class="dropbox-menu">
-            <a href="<?= $root ?>/pets/register-pet.php" class="no-guest">Register a Pet</a>
-            <a href="<?= $root ?>/pets/overview.php">Overview</a>
-        </div>
-    </div>
-    <div class="dropbox">
-        <button type="button" class="dropbox-toggle" aria-expanded="false">Support</button>
-        <div class="dropbox-menu">
-            <a href="<?= $root ?>/support/contact.php">Contact Us</a>
-            <a href="<?= $root ?>/support/faq.php">FAQ</a>
-        </div>
-    </div>
+    <a href="<?= $root ?>/<?= $navHome ?>" class="nav-brand">PetSense</a>
+    <?php
+    $navMenu('PetForm', [
+        'form/overview.php' => 'Overview',
+        'form/submit.php'   => ['Submit a Form', 'no-guest'],
+    ]);
+    $navMenu('My Pets', [
+        'pets/register-pet.php' => ['Register a Pet', 'no-guest'],
+        'pets/overview.php'     => 'Overview',
+    ]);
+    $navMenu('Support', [
+        'support/contact.php' => 'Contact Us',
+        'support/faq.php'     => 'FAQ',
+    ]);
+    if ($navRole == 'Admin') {
+        $navMenu('Admin', [
+            'admin/manage-users.php'           => 'Manage Users',
+            'admin/appointments.php'           => 'Appointments',
+            'admin/payments/payment-sheet.php' => 'Payments',
+        ]);
+    }
+    ?>
 
     <?php if ($isGuest): ?>
         <div class="nav-actions">

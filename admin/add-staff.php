@@ -1,23 +1,27 @@
 <?php
 session_start();
 
-// only a logged-in Admin may see this page
+// admin only
 if (($_SESSION['role'] ?? '') != "Admin") {
     $_SESSION['popup'] = ['type' => 'error', 'message' => 'Please log in as an admin to view that page.'];
     header("Location: ../registration/index.php");
     exit();
 }
 
-// token for the form, so other sites can't submit it
+// CSRF token
 if (empty($_SESSION['csrf'])) {
     $_SESSION['csrf'] = bin2hex(random_bytes(16));
 }
 
 require '../db_connect.php';
+require '../includes/back-link.php';
+
+// Back/Cancel and saving return here, e.g. the dashboard or the Manage Users tab the user was on
+$backLink = backUrl('manage-users.php');
 
 $positions = array_column($conn->query("SELECT DISTINCT staff_position FROM Staffs ORDER BY staff_position")->fetch_all(), 0);
 
-// ?draft=<draft_id> continues a saved draft
+// ?draft=<id> resumes a draft
 $draftId = (int) ($_GET['draft'] ?? 0);
 $values  = [];
 if ($draftId) {
@@ -31,7 +35,7 @@ if ($draftId) {
     $values = $stmt->get_result()->fetch_assoc() ?? [];
     $stmt->close();
     if (!$values) {
-        $draftId = 0; // deleted or never existed: start a new profile instead
+        $draftId = 0; // draft gone, start fresh
     }
 }
 $conn->close();
@@ -39,7 +43,7 @@ $conn->close();
 $formAction = "save-staff.php";
 $returnTo   = "add-staff";
 $userId     = 0;
-// after an error, show what was typed instead
+// refill after an error
 if (!empty($_SESSION['old'])) {
     $values = $_SESSION['old'];
 }
@@ -102,7 +106,6 @@ unset($_SESSION['old']);
     <main class="form-page">
         <div class="card form-card">
             <h1><?= $draftId ? 'Continue Staff Draft' : 'Add Staff Details' ?></h1>
-            <!-- the same form is used on view/admin/view-staff.php -->
             <?php include '../includes/staff-form.php'; ?>
         </div>
     </main>

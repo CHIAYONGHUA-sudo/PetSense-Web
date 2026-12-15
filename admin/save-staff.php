@@ -1,7 +1,7 @@
 <?php
 session_start();
 
-// only a logged-in Admin may add or change staff, and only from the staff form
+// admin only
 if (($_SESSION['role'] ?? '') != "Admin") {
     header("Location: ../registration/index.php");
     exit();
@@ -12,17 +12,19 @@ if ($_SERVER["REQUEST_METHOD"] != "POST" || !hash_equals($_SESSION['csrf'] ?? ''
 }
 
 require '../db_connect.php';
+require '../includes/staff-codes.php';
+require '../includes/back-link.php';
 
-$userId   = (int) ($_POST['userId'] ?? 0); // 0: new staff, otherwise the staff member being edited
+$userId   = (int) ($_POST['userId'] ?? 0); // 0 = new
 $fullName = trim($_POST['fullName'] ?? '');
 $phone    = trim($_POST['phoneNumber'] ?? '');
 $position = trim($_POST['position'] ?? '');
 $email    = trim($_POST['email'] ?? '');
 $username = trim($_POST['username'] ?? '');
 $password = $_POST['password'] ?? '';
-$draftId  = (int) ($_POST['draftId'] ?? 0); // the draft being continued, if any
+$draftId  = (int) ($_POST['draftId'] ?? 0); // 0 = not from a draft
 
-// "Draft Staff Profile": save whatever is typed so far (never the password) and go back to the table
+// save as draft (no password) and go back
 if (($_POST['action'] ?? '') == 'draft' && $userId == 0) {
     if ($fullName . $phone . $position . $email . $username == "") {
         fail("Type at least one detail before saving a draft.");
@@ -37,11 +39,11 @@ if (($_POST['action'] ?? '') == 'draft' && $userId == 0) {
     $stmt->execute();
     $stmt->close();
     $_SESSION['popup'] = ['type' => 'success', 'message' => 'Draft saved. You can finish it from the Staff table.'];
-    header("Location: manage-users.php");
+    header("Location: " . backUrl("manage-users.php"));
     exit();
 }
 
-// the form checks these too, but the browser can be bypassed
+// server-side checks
 if ($fullName == "" || $position == "" || $username == "") {
     fail("Please fill in every field.");
 }
@@ -51,7 +53,7 @@ if (!preg_match('/^\+?[0-9 \-]{7,19}$/', $phone)) {
 if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
     fail("Please enter a valid email address.");
 }
-// a new staff member needs a password; when editing, blank keeps the current one
+// required for new staff; blank keeps the old one when editing
 if (($userId == 0 || $password != "") && strlen($password) < 8) {
     fail("Password must be at least 8 characters.");
 }
@@ -69,18 +71,26 @@ try {
         $stmt = $conn->prepare("INSERT INTO Staffs (user_id, staff_fullName, staff_position, staff_phoneNo) VALUES (?, ?, ?, ?)");
         $stmt->bind_param("isss", $userId, $fullName, $position, $phone);
         $stmt->execute();
+        $staffCode = assignStaffCode($conn, $conn->insert_id, $position);
         $stmt->close();
 
-        // the draft it came from is finished, so it leaves the table
+        // draft is done, remove it
         if ($draftId) {
             $stmt = $conn->prepare("DELETE FROM StaffDrafts WHERE draft_id = ?");
             $stmt->bind_param("i", $draftId);
             $stmt->execute();
             $stmt->close();
         }
-        $message = "Staff profile created for $fullName.";
+        $message = "Staff profile created for $fullName ($staffCode).";
     } else {
-        // only staff accounts are edited here (the JOIN skips anyone without a Staffs row)
+        // position before the edit, to see if the staff ID needs a new prefix
+        $stmt = $conn->prepare("SELECT staff_id, staff_position, staff_code FROM Staffs WHERE user_id = ?");
+        $stmt->bind_param("i", $userId);
+        $stmt->execute();
+        $before = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+
+        // the JOIN limits this to staff
         $stmt = $conn->prepare("
             UPDATE Users u JOIN Staffs s ON s.user_id = u.user_id
             SET u.username = ?, u.user_email = ?, s.staff_fullName = ?, s.staff_position = ?, s.staff_phoneNo = ?
@@ -97,13 +107,14 @@ try {
             $stmt->execute();
             $stmt->close();
         }
-        // the staff ID as the Staff table shows it, e.g. STF-02 (variable names are case-sensitive: $userId, not $userID)
-        $stmt = $conn->prepare("SELECT CONCAT('STF-', LPAD(staff_id, 2, '0')) FROM Staffs WHERE user_id = ?");
-        $stmt->bind_param("i", $userId);
-        $stmt->execute();
-        $staffCode = $stmt->get_result()->fetch_row()[0] ?? "staff #$userId";
-        $stmt->close();
-        $message = "Changes to $staffCode saved.";
+        // staff ID, e.g. RSP-02; a new position gets the next ID for that position
+        $staffCode = $before['staff_code'] ?? "staff #$userId";
+        if ($before && (!$before['staff_code'] || staffCodePrefix($position) != staffCodePrefix($before['staff_position']))) {
+            $staffCode = assignStaffCode($conn, $before['staff_id'], $position);
+            $message = "Changes saved. New staff ID: $staffCode.";
+        } else {
+            $message = "Changes to $staffCode saved.";
+        }
     }
     $conn->commit();
 } catch (mysqli_sql_exception $e) {
@@ -115,18 +126,25 @@ try {
 }
 
 $_SESSION['popup'] = ['type' => 'success', 'message' => $message];
-header("Location: manage-users.php");
+header("Location: " . backUrl("manage-users.php")); // where the user came from
 exit();
 
-// back to the form with a pop-up, keeping what was typed (except the password)
+// back to the form, keep input (minus password)
 function fail($message) {
     $_SESSION['popup'] = ['type' => 'error', 'message' => $message];
-    $_SESSION['old'] = array_diff_key($_POST, ['password' => '', 'csrf' => '']);
-    $userId  = (int) ($_POST['userId'] ?? 0);
-    $draftId = (int) ($_POST['draftId'] ?? 0);
-    header("Location: " . (($_POST['returnTo'] ?? '') == 'view-staff'
-        ? "../view/admin/view-staff.php" . ($userId ? "?id=$userId" : "")
-        : "add-staff.php" . ($draftId ? "?draft=$draftId" : "")));
+    $_SESSION['old'] = array_diff_key($_POST, ['password' => '', 'csrf' => '', 'back' => '']);
+    $query = [];
+    if (($_POST['returnTo'] ?? '') == 'view-staff') {
+        $page = "../view/admin/view-staff.php";
+        if ((int) ($_POST['userId'] ?? 0)) $query['id'] = (int) $_POST['userId'];
+    } else {
+        $page = "add-staff.php";
+        if ((int) ($_POST['draftId'] ?? 0)) $query['draft'] = (int) $_POST['draftId'];
+    }
+    // keep where Back should go
+    $back = safeBackUrl($_POST['back'] ?? '');
+    if ($back !== null) $query['back'] = $back;
+    header("Location: $page" . ($query ? '?' . http_build_query($query) : ''));
     exit();
 }
 ?>

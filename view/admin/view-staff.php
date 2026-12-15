@@ -1,21 +1,22 @@
 <?php
 session_start();
 
-// only a logged-in Admin may see this page
+// admin only
 if (($_SESSION['role'] ?? '') != "Admin") {
     $_SESSION['popup'] = ['type' => 'error', 'message' => 'Please log in as an admin to view that page.'];
     header("Location: ../../registration/index.php");
     exit();
 }
 
-// token for the form, so other sites can't submit it
+// CSRF token
 if (empty($_SESSION['csrf'])) {
     $_SESSION['csrf'] = bin2hex(random_bytes(16));
 }
 
 require '../../db_connect.php';
+require '../../includes/back-link.php';
 
-// ?id=<user_id> edits that staff member; without it, this page adds a new one
+// ?id=<user_id> to edit, otherwise add
 $userId = (int) ($_GET['id'] ?? 0);
 $values = [];
 $notFound = false;
@@ -31,23 +32,23 @@ if ($userId) {
     $stmt->execute();
     $values = $stmt->get_result()->fetch_assoc() ?? [];
     $stmt->close();
-    $notFound = !$values; // also true for doctors, who have no Staffs row
+    $notFound = !$values; // doctors have no Staffs row
 }
 
-// positions already in use, suggested in the Position box
+// Position suggestions
 $positions = array_column($conn->query("SELECT DISTINCT staff_position FROM Staffs ORDER BY staff_position")->fetch_all(), 0);
 $conn->close();
 
-// after an error, show what was typed instead of the saved values
+// refill after an error
 if (!empty($_SESSION['old'])) {
     $values = $_SESSION['old'];
 }
 unset($_SESSION['old']);
 
-// settings for includes/staff-form.php
 $formAction = "../../admin/save-staff.php";
 $returnTo   = "view-staff";
-$cancelLink = "../../admin/manage-users.php";
+// Back/Cancel and saving return to the page the user came from, e.g. the same Manage Users tab
+$backLink = backUrl("../../admin/manage-users.php");
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -84,8 +85,7 @@ $cancelLink = "../../admin/manage-users.php";
         <div class="dropbox">
             <button type="button" class="dropbox-toggle nav-bar-highlight" aria-expanded="false">Admin</button>
             <div class="dropbox-menu">
-                <a href="../../admin/manage-users.php" class="drop-box-highlighted">Manage Staff</a>
-                <a href="../../admin/manage-user.php">Manage Customers</a>
+                <a href="../../admin/manage-users.php" class="drop-box-highlighted">Manage Users</a>
                 <a href="../../admin/appointments.php">Appointments</a>
                 <a href="../../admin/payments/payment-sheet.php">Payments</a>
             </div>
@@ -109,10 +109,9 @@ $cancelLink = "../../admin/manage-users.php";
             <?php if ($notFound): ?>
                 <h1>Staff Not Found</h1>
                 <p>There is no staff profile for this account. Doctors can't be edited here yet.</p>
-                <a href="../../admin/manage-users.php" class="btn">Back to Manage Staff</a>
+                <a href="<?= htmlspecialchars($backLink) ?>" class="btn">Back</a>
             <?php else: ?>
                 <h1><?= $userId ? 'Staff Details' : 'Add Staff Details' ?></h1>
-                <!-- the same form is used on admin/add-staff.php -->
                 <?php include '../../includes/staff-form.php'; ?>
             <?php endif; ?>
         </div>

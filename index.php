@@ -1,5 +1,5 @@
 <?php
-// entry point: send visitors to the login page
+// redirect to login
 header("Location: registration/");
 exit();
 ?>

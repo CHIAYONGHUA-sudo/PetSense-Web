@@ -1,6 +1,5 @@
 <?php
-// verification emails, used by signup_process.php and registration/resend-verification.php
-// needs config.php ($mailSettings, $siteUrl) included first
+// verification emails, needs config.php first
 require_once __DIR__ . '/../lib/PHPMailer/Exception.php';
 require_once __DIR__ . '/../lib/PHPMailer/PHPMailer.php';
 require_once __DIR__ . '/../lib/PHPMailer/SMTP.php';
@@ -8,12 +7,11 @@ require_once __DIR__ . '/../lib/PHPMailer/SMTP.php';
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception as MailException;
 
-// makes a new verification link for the user, saves it, and emails it
-// returns ['ok' => did it work, 'message' => text for the pop-up]
+// returns ['ok' => bool, 'message' => pop-up text]
 function sendVerification($conn, $userId, $email, $username) {
     global $mailSettings, $siteUrl;
 
-    // the link carries a random token; only its SHA-256 is stored, so a database leak can't verify anyone
+    // only the token's SHA-256 is stored
     $token = bin2hex(random_bytes(32));
     $tokenHash = hash('sha256', $token);
     $expires = date('Y-m-d H:i:s', strtotime('+24 hours'));
@@ -25,13 +23,13 @@ function sendVerification($conn, $userId, $email, $username) {
 
     $link = "$siteUrl/registration/verify-email.php?token=$token";
 
-    // no sending account set yet: write the link to logs/mail.log and show it, so the flow can be tested
+    // test mode: log and show the link
     if ($mailSettings['username'] == "") {
         $logDir = __DIR__ . '/../logs';
         if (!is_dir($logDir)) {
             mkdir($logDir);
         }
-        // the log holds live links, so the folder is never served to the web
+        // keep logs/ private
         if (!file_exists("$logDir/.htaccess")) {
             file_put_contents("$logDir/.htaccess", "Require all denied\n");
         }
@@ -66,7 +64,7 @@ function sendVerification($conn, $userId, $email, $username) {
 
         $mail->send();
         return ['ok' => true, 'message' => "We've sent a verification link to $email. Open it to finish signing up."];
-    } catch (MailException) { // the details are in $mail->ErrorInfo
+    } catch (MailException) { // see $mail->ErrorInfo
         error_log("PetSense verification email to $email failed: " . $mail->ErrorInfo);
         return ['ok' => false, 'message' => "Your account was made, but the verification email couldn't be sent. Try 'Resend verification email' on the login page."];
     }

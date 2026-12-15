@@ -49,15 +49,36 @@ if (!isset($_SESSION['username']) || $_SESSION['role'] != 'Staff') {
         
         .status-treat { color: #F57C00; font-weight: bold; }
         .status-ready { color: #388E3C; font-weight: bold; }
+        
+        .navbar-right { display: flex; align-items: center; gap: 12px; }
+        .dropbox { position: relative; }
+        .dropbox-toggle { background: none; border: none; color: inherit; cursor: pointer; padding: 4px; border-radius: 50%; display: flex; align-items: center; }
+        .dropbox-toggle:hover, .dropbox.open .dropbox-toggle { background-color: rgba(0,0,0,0.1); }
+        .dropbox-menu { position: absolute; top: calc(100% + 6px); right: 0; min-width: 160px; padding: 6px; background: white; border: 1px solid #e0e0e0; border-radius: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.18); z-index: 10; display: none; }
+        .dropbox.open .dropbox-menu { display: block; }
+        .dropbox-menu a { display: block; padding: 9px 12px; border-radius: 6px; color: #2c3e50; text-decoration: none; font-size: 15px; font-weight: normal; }
+        .dropbox-menu a:hover { background-color: #f1f8e9; color: #2E7D32; }
     </style>
+    <script src="../js/dropdown.js?v=<?= filemtime(__DIR__ . '/../js/dropdown.js') ?>" defer></script>
 </head>
 <body>
 
    
     <div class="navbar">
         <div>PetSense - Staff View</div>
-        <div>
-            <span>Welcome, Staff!</span> 
+        <div class="navbar-right">
+            <span>Welcome, Staff!</span>
+            <div class="dropbox profile">
+            <button type="button" class="dropbox-toggle" aria-expanded="false" aria-label="Profile">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zm0 14a8 8 0 0 1-6.2-2.95C7.2 15.3 9.5 14.5 12 14.5s4.8.8 6.2 2.55A8 8 0 0 1 12 20z"/>
+                </svg>
+            </button>
+            <div class="dropbox-menu">
+                <a href="../user/settings.php">Settings</a>
+                <a href="../logout.php">Log Out</a>
+            </div>
+        </div>
         </div>
     </div>
 

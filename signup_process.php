@@ -11,14 +11,13 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $username  = trim($_POST['userName']);
     $password  = $_POST['password'];
 
-    // role-specific fields, only sent for the role that needs them
+    // role-specific fields
     $phone     = trim($_POST['phoneNumber'] ?? '');
     $address   = trim($_POST['address'] ?? '');
     $position  = trim($_POST['position'] ?? '');
     $code      = $_POST['accessCode'] ?? '';
 
-    // the form checks these too, but the browser can be bypassed
-    // Customer, or a role that has an access code in config.php
+    // server-side checks
     if ($role != "Customer" && !isset($signupCodes[$role])) {
         fail("Please select your role.");
     }
@@ -39,17 +38,17 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     if ($role == "Staff" && $position == "") {
         fail("Please enter your position.");
     }
-    // Staff and Admin need the access code, so nobody can just pick a higher role
+    // Staff/Admin need an access code
     if ($role != "Customer" && !hash_equals($signupCodes[$role], $code)) {
         fail("The access code is not correct.");
     }
 
     $hash = password_hash($password, PASSWORD_DEFAULT);
 
-    // the user and their profile are saved together, or not at all
+    // user + profile in one transaction
     $conn->begin_transaction();
     try {
-        // not verified until the emailed link is opened; anyone but a Customer also waits for an admin to approve them
+        // unverified until the link is opened; non-customers also need approval
         $approved = $role == "Customer" ? 1 : 0;
         $stmt = $conn->prepare("INSERT INTO Users (username, user_email, user_password, user_role, user_emailVerified, user_approved) VALUES (?, ?, ?, ?, 0, ?)");
         $stmt->bind_param("ssssi", $username, $email, $hash, $role, $approved);
@@ -68,7 +67,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $stmt->execute();
             $stmt->close();
         }
-        // Admin has no profile table, the Users row is enough
+        // Admin has no profile table
 
         $conn->commit();
     } catch (mysqli_sql_exception $e) {
@@ -79,11 +78,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         fail("Sign up failed, please try again.");
     }
 
-    // email the verification link (or, while email isn't set up, show it)
     $sent = sendVerification($conn, $userId, $email, $username);
     $message = $sent['message'];
     if (!$approved) {
-        // first, so the test-mode message still ends right before its link
+        // prepend so the test-mode link stays last
         $message = "Once your email is verified, an admin also needs to approve your account. " . $message;
     }
     $_SESSION['popup'] = [
@@ -96,7 +94,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     exit();
 }
 
-// send the user back to the sign-up form with a pop-up, keeping what they typed (except the password and code)
+// back to the form, keep input (minus password and code)
 function fail($message) {
     $_SESSION['popup'] = ['type' => 'error', 'message' => $message];
     $_SESSION['old'] = array_diff_key($_POST, ['password' => '', 'accessCode' => '']);

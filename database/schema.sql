@@ -51,10 +51,12 @@ CREATE TABLE IF NOT EXISTS Staffs (
     staff_fullName  VARCHAR(100) NOT NULL,
     staff_position  VARCHAR(100) NOT NULL,
     staff_phoneNo   VARCHAR(20)  NULL,
+    staff_code      VARCHAR(12)  NULL UNIQUE, -- per-position ID, e.g. RSP-01; set by includes/staff-codes.php
     FOREIGN KEY (user_id) REFERENCES Users(user_id) ON DELETE CASCADE
 );
 
 ALTER TABLE Staffs ADD COLUMN IF NOT EXISTS staff_phoneNo VARCHAR(20) NULL AFTER staff_position;
+ALTER TABLE Staffs ADD COLUMN IF NOT EXISTS staff_code VARCHAR(12) NULL UNIQUE AFTER staff_phoneNo;
 
 CREATE TABLE IF NOT EXISTS Pets (
     pet_id              INT AUTO_INCREMENT PRIMARY KEY,
@@ -83,11 +85,20 @@ CREATE TABLE IF NOT EXISTS Appointments (
 CREATE TABLE IF NOT EXISTS Payments (
     payment_id      INT AUTO_INCREMENT PRIMARY KEY,
     appt_id         INT NOT NULL UNIQUE,     -- one payment per appointment
-    cost            DECIMAL(10, 2) NOT NULL, -- exact money values, e.g. 85.50
+    cost            DECIMAL(10, 2) NOT NULL, -- the fee, exact money values, e.g. 85.50
+    paid_amount     DECIMAL(10, 2) NOT NULL DEFAULT 0, -- how much of the fee has been paid so far
     payment_date    DATETIME NULL,           -- set when paid
-    payment_status  ENUM('Unpaid', 'Paid', 'Refunded') NOT NULL DEFAULT 'Unpaid',
+    payment_status  ENUM('Pending', 'Complete', 'Failed', 'Refunded') NOT NULL DEFAULT 'Pending',
     FOREIGN KEY (appt_id) REFERENCES Appointments(appt_id)
 );
+
+-- updates Payments made before paid_amount and the Pending/Complete/Failed statuses existed
+-- (Unpaid becomes Pending, Paid becomes Complete); safe to run again
+ALTER TABLE Payments ADD COLUMN IF NOT EXISTS paid_amount DECIMAL(10, 2) NOT NULL DEFAULT 0 AFTER cost;
+ALTER TABLE Payments MODIFY payment_status ENUM('Unpaid', 'Paid', 'Pending', 'Complete', 'Failed', 'Refunded') NOT NULL DEFAULT 'Pending';
+UPDATE Payments SET payment_status = 'Pending' WHERE payment_status = 'Unpaid';
+UPDATE Payments SET payment_status = 'Complete', paid_amount = cost WHERE payment_status = 'Paid';
+ALTER TABLE Payments MODIFY payment_status ENUM('Pending', 'Complete', 'Failed', 'Refunded') NOT NULL DEFAULT 'Pending';
 
 CREATE TABLE IF NOT EXISTS Notifications (
     notif_id        INT AUTO_INCREMENT PRIMARY KEY,
@@ -135,7 +146,9 @@ INSERT IGNORE INTO Users (username, user_email, user_password, user_role) VALUES
 ('user',   'customer@petsense.test', '$2y$12$miB18fDVLXXlkErgNuheE.U//NIrAeX5OlasjDX9ADb7Z0XBifid2', 'Customer'),
 ('doctor', 'doctor@petsense.test',   '$2y$12$miB18fDVLXXlkErgNuheE.U//NIrAeX5OlasjDX9ADb7Z0XBifid2', 'Doctor');
 
--- profiles for the test staff and doctor
+-- profiles for the test staff, doctor and customer
+INSERT IGNORE INTO Customers (user_id, cust_fullName, cust_phoneNo, cust_address)
+SELECT user_id, 'Casey Customer', '012-345 6789', '12 Jalan Test, Kuala Lumpur' FROM Users WHERE username = 'user';
 INSERT IGNORE INTO Staffs (user_id, staff_fullName, staff_position)
 SELECT user_id, 'Sam Staff', 'Receptionist' FROM Users WHERE username = 'staff';
 INSERT IGNORE INTO Doctors (user_id, doctor_fullName, doctor_specialization, doctor_licenseNo)
@@ -149,3 +162,23 @@ WHERE username = 'staff' AND NOT EXISTS (SELECT 1 FROM StaffLeaves);
 INSERT INTO StaffOvertimes (user_id, ot_date, ot_hours)
 SELECT user_id, CURDATE() - INTERVAL 1 DAY, 3.5 FROM Users
 WHERE username = 'doctor' AND NOT EXISTS (SELECT 1 FROM StaffOvertimes);
+
+-- test pet, appointments and payments for the payment sheet (one complete, one part-paid, one failed)
+INSERT INTO Pets (customer_id, pet_name, pet_type, pet_breed)
+SELECT c.customer_id, 'Milo', 'Cat', 'Domestic Shorthair' FROM Customers c JOIN Users u USING (user_id)
+WHERE u.username = 'user' AND NOT EXISTS (SELECT 1 FROM Pets);
+INSERT INTO Appointments (pet_id, doctor_id, appt_date, appt_serviceType, appt_status)
+SELECT p.pet_id, d.doctor_id, x.appt_date, x.service, x.status
+FROM Pets p
+JOIN Doctors d ON d.doctor_id = (SELECT MIN(doctor_id) FROM Doctors)
+JOIN (SELECT CURDATE() - INTERVAL 20 DAY AS appt_date, 'Vaccination' AS service, 'Completed' AS status
+      UNION ALL SELECT CURDATE() - INTERVAL 6 DAY, 'Check-Up', 'Completed'
+      UNION ALL SELECT CURDATE() - INTERVAL 2 DAY, 'Grooming', 'Completed') x
+WHERE p.pet_id = (SELECT MIN(pet_id) FROM Pets) AND NOT EXISTS (SELECT 1 FROM Appointments);
+INSERT INTO Payments (appt_id, cost, paid_amount, payment_date, payment_status)
+SELECT a.appt_id,
+       CASE a.appt_serviceType WHEN 'Vaccination' THEN 85.50 WHEN 'Check-Up' THEN 60.00 ELSE 45.00 END,
+       CASE a.appt_serviceType WHEN 'Vaccination' THEN 85.50 WHEN 'Check-Up' THEN 30.00 ELSE 0 END,
+       CASE a.appt_serviceType WHEN 'Grooming' THEN NULL ELSE a.appt_date END,
+       CASE a.appt_serviceType WHEN 'Vaccination' THEN 'Complete' WHEN 'Check-Up' THEN 'Pending' ELSE 'Failed' END
+FROM Appointments a WHERE NOT EXISTS (SELECT 1 FROM Payments);

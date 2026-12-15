@@ -1,11 +1,11 @@
 <?php
-// opened from the link in the verification email: marks the email as verified
+// target of the verification link
 session_start();
 require '../db_connect.php';
 
 $token = $_GET['token'] ?? '';
 
-// the database stores the token's SHA-256, so look it up by that
+// only the hash is stored
 $stmt = $conn->prepare("
     SELECT user_id, user_approved, user_verifyExpires < NOW() AS expired
     FROM Users WHERE user_verifyToken = ? AND user_emailVerified = 0
@@ -21,7 +21,7 @@ if (!$user) {
 } elseif ($user['expired']) {
     $_SESSION['popup'] = ['type' => 'error', 'message' => "That verification link has expired. Use 'Resend verification email' on the login page to get a new one."];
 } else {
-    // verified: the token is used up
+    // single-use
     $stmt = $conn->prepare("UPDATE Users SET user_emailVerified = 1, user_verifyToken = NULL, user_verifyExpires = NULL WHERE user_id = ?");
     $stmt->bind_param("i", $user['user_id']);
     $stmt->execute();
