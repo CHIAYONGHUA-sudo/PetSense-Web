@@ -1,5 +1,6 @@
 <?php
 //for view the appointment only
+//any edit in staff folder
 
 session_start();
 if (!isset($_SESSION['username']) || $_SESSION['role'] != 'Staff') {
