@@ -103,7 +103,7 @@ $result = $stmt->get_result();
                     echo "<td>" . ($row['doctor_name'] ? 'Dr. ' . htmlspecialchars($row['doctor_name']) : '-') . "</td>";
                     echo "<td>" . htmlspecialchars($row['service_type']) . "</td>";
                     echo "<td class='$class'>" . htmlspecialchars($status) . "</td>";
-                    echo "<td><a href='../staff/edit_status.php?appt_id=" . $row['appt_id'] . "' class='btn-edit'>Edit</a></td>";
+                    <a href="../../staff/edit_status.php?appt_id=..." class="btn-edit">Edit</a>
                     echo "</tr>";
                 }
             } else {
