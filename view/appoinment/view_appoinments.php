@@ -64,7 +64,7 @@ $result = $stmt->get_result();
 </div>
 
 <div class="container">
-    <a href="../staff/dashboard.php" class="back-link">← Back to Dashboard</a>
+    <a href="../../staff/dashboard.php" class="back-link">← Back to Dashboard</a>
 
     <div class="card">
         <div class="top-bar">
