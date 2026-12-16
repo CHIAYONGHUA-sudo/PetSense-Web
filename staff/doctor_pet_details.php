@@ -1,5 +1,5 @@
 <?php
-//staff can check doctor and pet relationship detail
+//staff can check core link between doctor , pet ,customer and staff
 //showing doctor name,speciallist ,pet name ,service and status
 
 session_start();
