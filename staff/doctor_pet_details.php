@@ -65,11 +65,11 @@ $result = $conn->query($sql);
                 while($row = $result->fetch_assoc()) {
                     echo "<tr>";
                     echo "<td>" . date('d M Y, h:i A', strtotime($row['appt_date'])) . "</td>";
-                    echo "<td><strong>" . htmlspecialchars($row['pet_name']) . "</strong> (" . htmlspecialchars($row['animal_type']) . ")</td>";
-                    echo "<td>Dr. " . htmlspecialchars($row['doctor_name']) . "</td>";
-                    echo "<td>" . htmlspecialchars($row['specialization']) . "</td>";
-                    echo "<td>" . htmlspecialchars($row['service_type']) . "</td>";
-                    echo "<td>" . htmlspecialchars($row['status']) . "</td>";
+                    echo "<td><strong>" . htmlspecialchars($row['pet_name']) . "</strong> (" . htmlspecialchars($row['animal_type']) . ")</td>";//link to pet folder
+                    echo "<td>Dr. " . htmlspecialchars($row['doctor_name']) . "</td>";//link to doctor folder
+                    echo "<td>" . htmlspecialchars($row['specialization']) . "</td>";//link to doctor folder
+                    echo "<td>" . htmlspecialchars($row['service_type']) . "</td>";//link to edit_status
+                    echo "<td>" . htmlspecialchars($row['status']) . "</td>";//link to edit_sattus
                     echo "</tr>";
                 }
             } else {
