@@ -1,6 +1,6 @@
 <?php
 session_start();
-if (!isset($_SESSION['username']) || $_SESSION['role'] != 'Staff') {
+if (!isset($_SESSION['user_role']) || $_SESSION['user_role'] != 'Staff') {
     header("Location: ../index.php");
     exit();
 }
@@ -9,9 +9,9 @@ $conn = new mysqli("localhost", "root", "", "petsense_db");
 if ($conn->connect_error) die("Connection failed: " . $conn->connect_error);
 
 $sql = "SELECT 
-            a.appt_id, a.appt_date, a.service_type, a.status,
-            p.pet_name, p.animal_type, p.medical_notes,
-            d.full_name AS doctor_name, d.specialization
+            a.appt_id, a.appt_date, a.appt_serviceType, a.appt_status,
+            p.pet_name, p.pet_type, p.pet_medicalNotes,
+            d.doctor_fullName, d.doctor_specialization
         FROM Appointments a
         JOIN Pets p ON a.pet_id = p.pet_id
         JOIN Doctors d ON a.doctor_id = d.doctor_id
@@ -43,7 +43,7 @@ $result = $conn->query($sql);
 
 <div class="navbar">
     <div>PetSense - Staff View</div>
-    <div>Welcome, <?php echo htmlspecialchars($_SESSION['username']); ?>!</div>
+    <div>Welcome, <?php echo htmlspecialchars($_SESSION['username'] ?? 'Staff'); ?>!</div>
 </div>
 
 <div class="container">
@@ -52,37 +52,22 @@ $result = $conn->query($sql);
         <h2>🩺 Doctor & Pet Relationship Details</h2>
         <table>
             <tr>
-                <th>Date</th>
-                <th>Pet (Type)</th>
-                <th>Doctor</th>
-                <th>Specialization</th>
-                <th>Service</th>
-                <th>Status</th>
-                <th>Important Medical Notes?</th>
+                <th>Date</th><th>Pet (Type)</th><th>Doctor</th><th>Specialization</th><th>Service</th><th>Status</th><th>Important Medical Notes?</th>
             </tr>
             <?php
             if ($result && $result->num_rows > 0) {
                 while($row = $result->fetch_assoc()) {
-                    // 判断有没有重要的医疗笔记
-                    $has_notes = !empty(trim($row['medical_notes']));
-                    $note_tag = $has_notes 
-                        ? "<span class='tag-yes'>Yes</span>" 
-                        : "<span class='tag-no'>No</span>";
+                    $has_notes = !empty(trim($row['pet_medicalNotes'] ?? ''));
+                    $note_tag = $has_notes ? "<span class='tag-yes'>Yes</span>" : "<span class='tag-no'>No</span>";
 
                     echo "<tr>";
                     echo "<td>" . date('d M Y, h:i A', strtotime($row['appt_date'])) . "</td>";
-                    //link to pet folder
-                    echo "<td><strong>" . htmlspecialchars($row['pet_name']) . "</strong> (" . htmlspecialchars($row['animal_type']) . ")</td>";
-                    //link to doctor folder
-                    echo "<td>Dr. " . htmlspecialchars($row['doctor_name']) . "</td>";
-                    //link to doctor foler
-                    echo "<td>" . htmlspecialchars($row['specialization']) . "</td>";
-
-                    echo "<td>" . htmlspecialchars($row['service_type']) . "</td>";
-                    //link to edit_status
-                    echo "<td>" . htmlspecialchars($row['status']) . "</td>";
-                    //medical notes ,havent link to doctor page!!!!
-                    echo "<td>" . $note_tag . "</td>";
+                    echo "<td><strong>" . htmlspecialchars($row['pet_name']) . "</strong> (" . htmlspecialchars($row['pet_type']) . ")</td>";
+                    echo "<td>Dr. " . htmlspecialchars($row['doctor_fullName']) . "</td>";
+                    echo "<td>" . htmlspecialchars($row['doctor_specialization']) . "</td>";
+                    echo "<td>" . htmlspecialchars($row['appt_serviceType']) . "</td>";
+                    echo "<td>" . htmlspecialchars($row['appt_status']) . "</td>";
+                    echo "<td>$note_tag</td>";
                     echo "</tr>";
                 }
             } else {
