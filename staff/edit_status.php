@@ -7,10 +7,10 @@ $conn = new mysqli("localhost", "root", "", "petsense_db");
 $appt_id = isset($_GET['appt_id']) ? $_GET['appt_id'] : 0;
 
 // 先查一下这个预约现在是什么状态
-$sql = "SELECT a.appt_id, p.pet_name, a.status 
+$sql =  "SELECT a.appt_id, p.pet_name, a.appt_status 
         FROM Appointments a 
         JOIN Pets p ON a.pet_id = p.pet_id 
-        WHERE a.appt_id = $appt_id";
+        LIMIT 3";
 $result = $conn->query($sql);
 $pet = $result->fetch_assoc();
 
