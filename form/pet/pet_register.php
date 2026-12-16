@@ -3,7 +3,7 @@
 
 session_start();
 // 引入数据库连接 (退回上一级目录找 db_connect.php)
-require_once '../db_connect.php';
+require_once '../../db_connect.php';
 
 // 如果表单提交了，处理数据
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
@@ -54,7 +54,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
     <div class="container">
         <!-- 注意这里的返回链接要退回上一级，再进 staff 文件夹 -->
-        <a href="../staff/dashboard.php" class="back-link">← Back to Dashboard</a>
+        <a href="../../staff/dashboard.php" class="back-link">← Back to Dashboard</a>
         <!--register for new pet-->
         <div class="form-card">
             <h2>Register New Pet Visit</h2>
