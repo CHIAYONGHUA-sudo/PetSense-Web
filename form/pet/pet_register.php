@@ -11,6 +11,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $animal_type = $_POST['animal_type'];
     $service_type = $_POST['service_type'];
     
+    $statusClass = ($row['appt_status'] == 'Completed') ? 'status-ready' : 'status-treat';
+    
     // 演示用：直接弹窗并跳回上一级的 dashboard
     echo "<script>
             alert('Pet Record Submitted Successfully!');
