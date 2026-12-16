@@ -1,10 +1,7 @@
 <?php
-//for view the appointment only
-//any edit in staff folder
-
 session_start();
-if (!isset($_SESSION['username']) || $_SESSION['role'] != 'Staff') {
-    header("Location: ../index.php");
+if (!isset($_SESSION['user_role']) || $_SESSION['user_role'] != 'Staff') {
+    header("Location: ../../index.php");
     exit();
 }
 
@@ -14,9 +11,8 @@ if ($conn->connect_error) die("Connection failed: " . $conn->connect_error);
 $selected_date = isset($_GET['date']) ? $_GET['date'] : date('Y-m-d');
 
 $stmt = $conn->prepare("
-    SELECT a.appt_id, a.appt_date, a.service_type, a.status,
-           p.pet_name, p.animal_type,
-           d.full_name AS doctor_name
+    SELECT a.appt_id, a.appt_date, a.appt_serviceType, a.appt_status,
+           p.pet_name, p.pet_type, d.doctor_fullName
     FROM Appointments a
     JOIN Pets p ON a.pet_id = p.pet_id
     LEFT JOIN Doctors d ON a.doctor_id = d.doctor_id
@@ -60,12 +56,11 @@ $result = $stmt->get_result();
 
 <div class="navbar">
     <div>PetSense - Staff View</div>
-    <div>Welcome, <?php echo htmlspecialchars($_SESSION['username']); ?>!</div>
+    <div>Welcome, <?php echo htmlspecialchars($_SESSION['username'] ?? 'Staff'); ?>!</div>
 </div>
 
 <div class="container">
     <a href="../../staff/dashboard.php" class="back-link">← Back to Dashboard</a>
-
     <div class="card">
         <div class="top-bar">
             <h2>📅 Appointments for <?php echo date('d M Y', strtotime($selected_date)); ?></h2>
@@ -83,27 +78,21 @@ $result = $stmt->get_result();
 
         <table>
             <tr>
-                <th>Time</th>
-                <th>Pet</th>
-                <th>Type</th>
-                <th>Doctor</th>
-                <th>Service</th>
-                <th>Status</th>
-                <th>Action</th>
+                <th>Time</th><th>Pet</th><th>Type</th><th>Doctor</th><th>Service</th><th>Status</th><th>Action</th>
             </tr>
             <?php
             if ($result && $result->num_rows > 0) {
                 while($row = $result->fetch_assoc()) {
-                    $status = $row['status'];
-                    $class = ($status == 'Ready') ? 'status-ready' : (($status == 'Completed') ? 'status-completed' : 'status-pending');
+                    $status = $row['appt_status'];
+                    $class = ($status == 'Completed') ? 'status-ready' : 'status-pending';
                     echo "<tr>";
                     echo "<td>" . date('h:i A', strtotime($row['appt_date'])) . "</td>";
                     echo "<td><strong>" . htmlspecialchars($row['pet_name']) . "</strong></td>";
-                    echo "<td>" . htmlspecialchars($row['animal_type']) . "</td>";
-                    echo "<td>" . ($row['doctor_name'] ? 'Dr. ' . htmlspecialchars($row['doctor_name']) : '-') . "</td>";
-                    echo "<td>" . htmlspecialchars($row['service_type']) . "</td>";
+                    echo "<td>" . htmlspecialchars($row['pet_type']) . "</td>";
+                    echo "<td>" . ($row['doctor_fullName'] ? 'Dr. ' . htmlspecialchars($row['doctor_fullName']) : '-') . "</td>";
+                    echo "<td>" . htmlspecialchars($row['appt_serviceType']) . "</td>";
                     echo "<td class='$class'>" . htmlspecialchars($status) . "</td>";
-                    <a href="../../staff/edit_status.php?appt_id=..." class="btn-edit">Edit</a>
+                    echo "<td><a href='../../staff/edit_status.php?appt_id=" . $row['appt_id'] . "' class='btn-edit'>Edit</a></td>";
                     echo "</tr>";
                 }
             } else {
