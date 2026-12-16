@@ -75,7 +75,7 @@ if ($search != "") {
                     <button type="submit">Search</button>
                 </form>
 
-                <a href="../form/staff_form.php" class="add-btn">+ Add New Pet</a>
+                <a href="../form/pet/pet_register.php" class="add-btn">+ Add New Pet</a>
             </div>
 
             <table>
