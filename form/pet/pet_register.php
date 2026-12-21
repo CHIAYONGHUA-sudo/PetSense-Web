@@ -1,122 +1,119 @@
 <?php
-//just staff can help pet register 
-
 session_start();
-// 引入数据库连接 (退回上一级目录找 db_connect.php)
-require_once '../../db_connect.php';
-
-// 如果表单提交了，处理数据
-if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    $pet_name = $_POST['pet_name'];
-    $animal_type = $_POST['animal_type'];
-    $service_type = $_POST['service_type'];
-    
-    $statusClass = ($row['appt_status'] == 'Completed') ? 'status-ready' : 'status-treat';
-    
-    // 演示用：直接弹窗并跳回上一级的 dashboard
-    echo "<script>
-            alert('Pet Record Submitted Successfully!');
-            window.location.href='../staff/dashboard.php';
-          </script>";
+// 角色检查（可选，如果测试时没登录可先注释）
+if (!isset($_SESSION['user_role']) || $_SESSION['user_role'] != 'Staff') {
+    header("Location: ../../index.php");
     exit();
 }
+
+$conn = new mysqli("localhost", "root", "", "petsense_db");
+if ($conn->connect_error) die("Connection failed: " . $conn->connect_error);
+
+// 处理提交
+if ($_SERVER["REQUEST_METHOD"] == "POST") {
+    $customer_id = (int)$_POST['customer_id'];
+    $pet_name = trim($_POST['pet_name']);
+    $pet_type = trim($_POST['pet_type']);
+    $pet_breed = trim($_POST['pet_breed'] ?? '');
+    $pet_medicalNotes = trim($_POST['pet_medicalNotes'] ?? '');
+
+    $stmt = $conn->prepare("INSERT INTO Pets (customer_id, pet_name, pet_type, pet_breed, pet_medicalNotes) VALUES (?, ?, ?, ?, ?)");
+    $stmt->bind_param("issss", $customer_id, $pet_name, $pet_type, $pet_breed, $pet_medicalNotes);
+
+    if ($stmt->execute()) {
+        echo "<script>
+                alert('Pet Registered Successfully!');
+                window.location.href='../../staff/dashboard.php';
+              </script>";
+        exit();
+    } else {
+        $error = "Error: " . $conn->error;
+    }
+}
+
+// 获取所有客户（用于下拉菜单）
+$customers = $conn->query("SELECT customer_id, cust_fullName FROM Customers ORDER BY cust_fullName ASC");
 ?>
 
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Staff Form - Register Pet</title>
+    <title>Register New Pet - Staff</title>
     <style>
-        body { background-color: #f4f6f8; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; }
-        .navbar { background-color: #9ACD32; padding: 15px 30px; color: white; display: flex; justify-content: space-between; align-items: center; font-weight: bold; }
-        .container { padding: 40px 20px; max-width: 800px; margin: auto; }
-        .form-card { background: white; padding: 40px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
-        h2 { color: #2E7D32; margin-bottom: 25px; border-bottom: 2px solid #9ACD32; padding-bottom: 10px; }
-        
-        .form-group { margin-bottom: 20px; }
-        label { display: block; font-weight: bold; margin-bottom: 8px; color: #333; }
-        input, select, textarea { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-family: inherit; }
-        input:focus, select:focus { outline: none; border-color: #8BC34A; box-shadow: 0 0 5px rgba(139, 195, 74, 0.5); }
-        
-        .row { display: flex; gap: 20px; }
-        .col { flex: 1; }
-        
-        button { background-color: #8BC34A; color: white; padding: 15px 20px; border: none; border-radius: 8px; cursor: pointer; font-size: 16px; font-weight: bold; width: 100%; margin-top: 20px; transition: 0.3s; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #f4f6f8; color: #333; }
+        .navbar { background-color: #9ACD32; padding: 15px 30px; color: #2c3e50; display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 18px; }
+        .container { padding: 40px 20px; max-width: 700px; margin: auto; }
+        .card { background: white; padding: 35px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h2 { color: #2E7D32; margin-bottom: 20px; border-bottom: 2px solid #9ACD32; padding-bottom: 10px; }
+        .form-group { margin-bottom: 18px; }
+        label { display: block; font-weight: bold; margin-bottom: 6px; color: #333; }
+        input, select, textarea { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 8px; font-family: inherit; }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: #8BC34A; box-shadow: 0 0 5px rgba(139,195,74,0.4); }
+        button { background-color: #8BC34A; color: white; padding: 14px; border: none; border-radius: 8px; cursor: pointer; font-size: 16px; font-weight: bold; width: 100%; margin-top: 10px; }
         button:hover { background-color: #689F38; }
-        
         .back-link { display: inline-block; margin-bottom: 20px; color: #666; text-decoration: none; font-weight: bold; }
+        .error { color: #D32F2F; margin-top: 10px; }
     </style>
 </head>
 <body>
 
-    <div class="navbar">
-        <div>PetSense - Staff View</div>
-        <div>Welcome, Staff!</div>
+<div class="navbar">
+    <div>PetSense - Staff View</div>
+    <div>Welcome, <?php echo htmlspecialchars($_SESSION['username'] ?? 'Staff'); ?>!</div>
+</div>
+
+<div class="container">
+    <a href="../../staff/dashboard.php" class="back-link">← Back to Dashboard</a>
+
+    <div class="card">
+        <h2>🐾 Register New Pet</h2>
+
+        <?php if (!empty($error)) echo "<p class='error'>$error</p>"; ?>
+
+        <form method="POST">
+            <div class="form-group">
+                <label>Customer (Owner)</label>
+                <select name="customer_id" required>
+                    <option value="">-- Select Customer --</option>
+                    <?php while($c = $customers->fetch_assoc()): ?>
+                        <option value="<?php echo $c['customer_id']; ?>">
+                            <?php echo htmlspecialchars($c['cust_fullName']); ?>
+                        </option>
+                    <?php endwhile; ?>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Pet Name</label>
+                <input type="text" name="pet_name" placeholder="e.g. Comot" required>
+            </div>
+
+            <div class="form-group">
+                <label>Pet Type</label>
+                <select name="pet_type" required>
+                    <option value="">-- Select Type --</option>
+                    <option value="Dog">Dog</option>
+                    <option value="Cat">Cat</option>
+                    <option value="Bird">Bird</option>
+                    <option value="Rabbit">Rabbit</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Breed (Optional)</label>
+                <input type="text" name="pet_breed" placeholder="e.g. Persian">
+            </div>
+
+            <div class="form-group">
+                <label>Medical Notes (Optional)</label>
+                <textarea name="pet_medicalNotes" rows="4" placeholder="Any important medical notes for this pet..."></textarea>
+            </div>
+
+            <button type="submit">Register Pet</button>
+        </form>
     </div>
-
-    <div class="container">
-        <!-- 注意这里的返回链接要退回上一级，再进 staff 文件夹 -->
-        <a href="../../staff/dashboard.php" class="back-link">← Back to Dashboard</a>
-        <!--register for new pet-->
-        <div class="form-card">
-            <h2>Register New Pet Visit</h2>
-            
-            <!--form will upload to form/staff_form.php -->
-            <form action="staff_form.php" method="POST">
-                <div class="row">
-                    <div class="col form-group">
-                        <!--Enter pet name-->
-                        <label>Pet Name</label>
-                        <input type="text" name="pet_name" placeholder="e.g. Comot" required>
-                    </div>
-                    <div class="col form-group">
-                        <!--Select pet type-->
-                        <label>Animal Type</label>
-                        <select name="animal_type" required>
-                            <option value="">-- Select --</option>
-                            <option value="Dog">Dog</option>
-                            <option value="Cat">Cat</option>
-                            <option value="Bird">Bird</option>
-                            <option value="Rabbit">Rabbit</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="row">
-                    <div class="col form-group">
-                        <!--Breed-->
-                        <label>Breed (Optional)</label>
-                        <input type="text" name="breed" placeholder="e.g. Persian">
-                    </div>
-                    <div class="col form-group">
-                        <!--Enter the weight-->
-                        <label>Weight (kg)</label>
-                        <input type="number" step="0.1" name="weight" placeholder="e.g. 4.5">
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <!--select service-->
-                    <label>Service Required</label>
-                    <select name="service_type" required>
-                        <option value="">-- Select Service --</option>
-                        <option value="Vaccination">Vaccination</option>
-                        <option value="Check-up">General Check-up</option>
-                        <option value="Grooming">Grooming</option>
-                        <option value="Surgery">Surgery</option>
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <!--note about the pet-->
-                    <label>Symptoms / Notes</label>
-                    <textarea name="notes" rows="4" placeholder="Describe the pet's condition..."></textarea>
-                </div>
-
-                <button type="submit">Submit Record</button>
-            </form>
-        </div>
-    </div>
-
+</div>
 </body>
 </html>
