@@ -141,6 +141,12 @@ SELECT user_id, 'Sam Staff', 'Receptionist' FROM Users WHERE username = 'staff';
 INSERT IGNORE INTO Doctors (user_id, doctor_fullName, doctor_specialization, doctor_licenseNo)
 SELECT user_id, 'Dana Doctor', 'General Practice', 'VET-0001' FROM Users WHERE username = 'doctor';
 
+INSERT INTO Users (username, user_email, user_password, user_role)
+VALUES ('cust1', 'cust1@test.com', '$2y$12$miB18fDVLXXlkErgNuheE.U//NIrAeX5OlasjDX9ADb7Z0XBifid2', 'Customer');
+
+INSERT INTO Customers (user_id, cust_fullName, cust_phoneNo, cust_address)
+SELECT user_id, 'Ali Customer', '0123456789', 'Somewhere' FROM Users WHERE username = 'cust1';
+
 -- test leave (staff on AL from the day the schema is imported) and overtime (doctor, yesterday)
 -- NOT EXISTS stops duplicates when the file is imported again
 INSERT INTO StaffLeaves (user_id, leave_type, leave_start, leave_end)
