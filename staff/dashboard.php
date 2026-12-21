@@ -57,7 +57,7 @@ $pickups_today = $conn->query("SELECT COUNT(*) AS c FROM Appointments WHERE appt
 <div class="container">
     <div class="left-section">
         <div class="action-buttons">
-            <a href="../form/staff_form.php" class="action-btn">New Form</a>
+            <a href="../form/pet/pet_register.php" class="action-btn">New Form</a>
             <a href="../form/Staff_submitted_forms.php" class="action-btn">Submitted Forms</a>
             <a href="../pet/dashboard.php" class="action-btn">Pet Management</a>
         </div>
