@@ -32,6 +32,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $role = $user['user_role'];
         $_SESSION['username'] = $username;
         $_SESSION['role'] = $role;
+        $_SESSION['user_role'] = $role; // staff pages check this name
 
         if ($role == "Staff") {
             header("Location: staff/dashboard.php");
