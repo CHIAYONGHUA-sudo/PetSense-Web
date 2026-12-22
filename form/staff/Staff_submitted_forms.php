@@ -1,15 +1,15 @@
 <?php
 session_start();
 // 引入数据库连接 (退回上一级找 db_connect)
-require_once '../db_connect.php';
+require_once '../../db_connect.php';
 
 // 核心 SQL：把 Appointments(预约表)、Pets(宠物表)、Users(用户表) 连起来
 // 这样我们就能看到：宠物叫什么名字，是哪个客户带过来的，状态是什么
 $sql = "SELECT 
             a.appt_id,
             a.appt_date,
-            a.service_type,
-            a.status,
+            a.appt_serviceType AS service_type,
+            a.appt_status AS status,
             p.pet_name,
             u.username AS customer_name
         FROM Appointments a
@@ -50,7 +50,7 @@ $result = $conn->query($sql);
     </div>
 
     <div class="container">
-        <a href="dashboard.php" class="back-link">← Back to Dashboard</a>
+        <a href="../../staff/dashboard.php" class="back-link">← Back to Dashboard</a>
         
         <div class="card">
             <h2>All Submitted Forms (Appointments)</h2>
@@ -79,7 +79,7 @@ $result = $conn->query($sql);
                         echo "<td>" . $row['service_type'] . "</td>";
                         echo "<td>" . $row['status'] . "</td>";
                         // 点击 View，跳转到你之前做的 update_status 或者详情页
-                        echo "<td><a href='edit_status.php?appt_id=" . $row['appt_id'] . "' class='btn-view'>Update</a></td>";
+                        echo "<td><a href='../../staff/edit_status.php?appt_id=" . $row['appt_id'] . "' class='btn-view'>Update</a></td>";
                         echo "</tr>";
                     }
                 } else {

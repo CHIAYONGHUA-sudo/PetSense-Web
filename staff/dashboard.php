@@ -58,8 +58,8 @@ $pickups_today = $conn->query("SELECT COUNT(*) AS c FROM Appointments WHERE appt
     <div class="left-section">
         <div class="action-buttons">
             <a href="../form/pet/pet_register.php" class="action-btn">New Form</a>
-            <a href="../form/Staff_submitted_forms.php" class="action-btn">Submitted Forms</a>
-            <a href="../pet/dashboard.php" class="action-btn">Pet Management</a>
+            <a href="../form/staff/Staff_submitted_forms.php" class="action-btn">Submitted Forms</a>
+            <a href="../pets/dashboard.php" class="action-btn">Pet Management</a>
         </div>
 
         <div class="action-buttons">
@@ -77,7 +77,7 @@ $pickups_today = $conn->query("SELECT COUNT(*) AS c FROM Appointments WHERE appt
         <div class="card">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
                 <h2 style="margin:0;">Today's Appointments</h2>
-                <a href="../view/appointment/view_appointments.php" style="color:#2E7D32; font-weight:bold; text-decoration:none;">View All →</a>
+                <a href="../view/appoinment/view_appoinments.php" style="color:#2E7D32; font-weight:bold; text-decoration:none;">View All →</a>
             </div>
             <ul class="list-group">
                 <?php
