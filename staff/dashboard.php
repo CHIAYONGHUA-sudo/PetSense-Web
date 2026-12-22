@@ -8,12 +8,10 @@ if (!isset($_SESSION['user_role']) || $_SESSION['user_role'] != 'Staff') {
 $conn = new mysqli("localhost", "root", "", "petsense_db");
 if ($conn->connect_error) die("Connection failed: " . $conn->connect_error);
 
-// 动态统计
 $visits_today  = $conn->query("SELECT COUNT(*) AS c FROM Appointments WHERE DATE(appt_date) = CURDATE()")->fetch_assoc()['c'];
 $pets_admitted = $conn->query("SELECT COUNT(*) AS c FROM Pets")->fetch_assoc()['c'];
 $pickups_today = $conn->query("SELECT COUNT(*) AS c FROM Appointments WHERE appt_status = 'Completed'")->fetch_assoc()['c'];
 ?>
-
 <!DOCTYPE html>
 <html>
 <head>
@@ -58,8 +56,8 @@ $pickups_today = $conn->query("SELECT COUNT(*) AS c FROM Appointments WHERE appt
     <div class="left-section">
         <div class="action-buttons">
             <a href="../form/pet/pet_register.php" class="action-btn">New Form</a>
-            <a href="../form/Staff_submitted_forms.php" class="action-btn">Submitted Forms</a>
-            <a href="../pet/dashboard.php" class="action-btn">Pet Management</a>
+            <a href="../form/staff/Staff_submitted_forms.php" class="action-btn">Submitted Forms</a>
+            <a href="../pets/dashboard.php" class="action-btn">Pet Management</a>
         </div>
 
         <div class="action-buttons">
@@ -113,9 +111,9 @@ $pickups_today = $conn->query("SELECT COUNT(*) AS c FROM Appointments WHERE appt
             <table>
                 <tr><th>Pet Name</th><th>Status</th><th>Pick-up</th><th>Action</th></tr>
                 <?php
-                $sql = "SELECT a.appt_id, p.pet_name, a.appt_status, a.appt_pickUpTime 
-                        FROM Appointments a 
-                        JOIN Pets p ON a.pet_id = p.pet_id 
+                $sql = "SELECT a.appt_id, p.pet_name, a.appt_status, a.appt_pickUpTime
+                        FROM Appointments a
+                        JOIN Pets p ON a.pet_id = p.pet_id
                         LIMIT 3";
                 $result = $conn->query($sql);
                 if ($result && $result->num_rows > 0) {
