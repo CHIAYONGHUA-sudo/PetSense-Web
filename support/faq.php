@@ -37,7 +37,7 @@ $faqs = [
     <title>FAQ</title>
     <link rel="stylesheet" href="../css/style.css?v=<?= filemtime(__DIR__ . '/../css/style.css') ?>">
 </head>
-<body class="full-height">
+<body class="full-height<?= $isGuest ? ' guest-view' : '' ?>">
     <?php include '../includes/customer-nav.php'; ?>
 
     <main class="center-body">

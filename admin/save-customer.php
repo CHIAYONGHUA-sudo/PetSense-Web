@@ -12,10 +12,7 @@ if ($_SERVER["REQUEST_METHOD"] != "POST" || !hash_equals($_SESSION['csrf'] ?? ''
 }
 
 require '../db_connect.php';
-<<<<<<< Updated upstream
 require '../includes/back-link.php';
-=======
->>>>>>> Stashed changes
 
 $userId   = (int) ($_POST['userId'] ?? 0); // 0 = new
 $fullName = trim($_POST['fullName'] ?? '');
@@ -94,17 +91,12 @@ try {
 }
 
 $_SESSION['popup'] = ['type' => 'success', 'message' => $message];
-<<<<<<< Updated upstream
 header("Location: " . backUrl("manage-users.php?view=users")); // where the user came from
-=======
-header("Location: manage-users.php?view=users");
->>>>>>> Stashed changes
 exit();
 
 // back to the form, keep input (minus password)
 function fail($message) {
     $_SESSION['popup'] = ['type' => 'error', 'message' => $message];
-<<<<<<< Updated upstream
     $_SESSION['old'] = array_diff_key($_POST, ['password' => '', 'csrf' => '', 'back' => '']);
     $query = [];
     if ((int) ($_POST['userId'] ?? 0)) $query['id'] = (int) $_POST['userId'];
@@ -112,11 +104,6 @@ function fail($message) {
     $back = safeBackUrl($_POST['back'] ?? '');
     if ($back !== null) $query['back'] = $back;
     header("Location: ../view/view-customer.php" . ($query ? '?' . http_build_query($query) : ''));
-=======
-    $_SESSION['old'] = array_diff_key($_POST, ['password' => '', 'csrf' => '']);
-    $userId = (int) ($_POST['userId'] ?? 0);
-    header("Location: ../view/view-customer.php" . ($userId ? "?id=$userId" : ""));
->>>>>>> Stashed changes
     exit();
 }
 ?>

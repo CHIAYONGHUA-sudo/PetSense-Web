@@ -1,28 +1,23 @@
 <?php
 session_start();
-// 连接数据库
 $conn = new mysqli("localhost", "root", "", "petsense_db");
+$appt_id = isset($_GET['appt_id']) ? (int)$_GET['appt_id'] : 0;
 
-// 获取从 dashboard.php 传过来的 appt_id
-$appt_id = isset($_GET['appt_id']) ? $_GET['appt_id'] : 0;
+$stmt = $conn->prepare("SELECT a.appt_id, p.pet_name, a.appt_status 
+                        FROM Appointments a 
+                        JOIN Pets p ON a.pet_id = p.pet_id 
+                        WHERE a.appt_id = ?");
+$stmt->bind_param("i", $appt_id);
+$stmt->execute();
+$pet = $stmt->get_result()->fetch_assoc();
 
-// 先查一下这个预约现在是什么状态
-$sql = "SELECT a.appt_id, p.pet_name, a.status 
-        FROM Appointments a 
-        JOIN Pets p ON a.pet_id = p.pet_id 
-        WHERE a.appt_id = $appt_id";
-$result = $conn->query($sql);
-$pet = $result->fetch_assoc();
-
-// 如果数据库没数据（为了演示），就给个假名字
-$pet_name = $pet ? $pet['pet_name'] : "Comot (Demo)";
-$current_status = $pet ? $pet['status'] : "In Treatment";
+$pet_name = $pet ? $pet['pet_name'] : "Unknown";
+$current_status = $pet ? $pet['appt_status'] : "Pending";
 ?>
-
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Edit Pet Status</title>
+    <title>Edit Status</title>
     <style>
         body { background-color: #f4f6f8; font-family: Arial; padding: 50px; }
         .form-card { background: white; padding: 30px; border-radius: 10px; max-width: 400px; margin: auto; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
@@ -34,29 +29,21 @@ $current_status = $pet ? $pet['status'] : "In Treatment";
     </style>
 </head>
 <body>
-
-    <div class="form-card">
-        <h2>Update Status</h2>
-        <p><strong>Pet Name:</strong> <?php echo $pet_name; ?></p>
-        
-        <!-- 表单提交给后端处理 -->
-        <form action="update_process.php" method="POST">
-            <!-- 隐藏字段，用来告诉后端我们要更新哪个 appt_id -->
-            <input type="hidden" name="appt_id" value="<?php echo $appt_id; ?>">
-            
-            <label>New Status:</label>
-            <select name="new_status">
-                <option value="In Treatment" <?php if($current_status == 'In Treatment') echo 'selected'; ?>>In Treatment</option>
-                <option value="Recovering" <?php if($current_status == 'Recovering') echo 'selected'; ?>>Recovering</option>
-                <option value="Ready" <?php if($current_status == 'Ready') echo 'selected'; ?>>Ready for Pick-up</option>
-                <option value="Completed" <?php if($current_status == 'Completed') echo 'selected'; ?>>Completed / Picked Up</option>
-            </select>
-
-            <button type="submit">Save Changes</button>
-        </form>
-        
-        <a href="dashboard.php" class="back-link">← Back to Dashboard</a>
-    </div>
-
+<div class="form-card">
+    <h2>Update Status</h2>
+    <p><strong>Pet:</strong> <?php echo htmlspecialchars($pet_name); ?></p>
+    <form action="update_process.php" method="POST">
+        <input type="hidden" name="appt_id" value="<?php echo $appt_id; ?>">
+        <label>New Status:</label>
+        <select name="new_status">
+            <option value="Pending" <?php if($current_status=='Pending') echo 'selected'; ?>>Pending</option>
+            <option value="Confirmed" <?php if($current_status=='Confirmed') echo 'selected'; ?>>Confirmed</option>
+            <option value="Completed" <?php if($current_status=='Completed') echo 'selected'; ?>>Completed</option>
+            <option value="Cancelled" <?php if($current_status=='Cancelled') echo 'selected'; ?>>Cancelled</option>
+        </select>
+        <button type="submit">Save Changes</button>
+    </form>
+    <a href="dashboard.php" class="back-link">← Back</a>
+</div>
 </body>
 </html>
