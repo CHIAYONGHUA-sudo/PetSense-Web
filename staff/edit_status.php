@@ -3,10 +3,7 @@ session_start();
 $conn = new mysqli("localhost", "root", "", "petsense_db");
 $appt_id = isset($_GET['appt_id']) ? (int)$_GET['appt_id'] : 0;
 
-$stmt = $conn->prepare("SELECT a.appt_id, p.pet_name, a.appt_status 
-                        FROM Appointments a 
-                        JOIN Pets p ON a.pet_id = p.pet_id 
-                        WHERE a.appt_id = ?");
+$stmt = $conn->prepare("SELECT a.appt_id, p.pet_name, a.appt_status FROM Appointments a JOIN Pets p ON a.pet_id = p.pet_id WHERE a.appt_id = ?");
 $stmt->bind_param("i", $appt_id);
 $stmt->execute();
 $pet = $stmt->get_result()->fetch_assoc();
