@@ -4,19 +4,30 @@
 //   $formAction  path to save-customer.php
 //   $values      field values, or []
 //   $userId      0 when adding
+<<<<<<< Updated upstream
 //   $backLink    where Back/Cancel (and saving) go, from backUrl() in includes/back-link.php
+=======
+//   $cancelLink  where Cancel goes
+>>>>>>> Stashed changes
 
 /** @var string $formAction */
 /** @var array  $values */
 /** @var int    $userId */
+<<<<<<< Updated upstream
 /** @var string $backLink */
+=======
+/** @var string $cancelLink */
+>>>>>>> Stashed changes
 $isEdit = $userId > 0;
 $val = fn($key) => htmlspecialchars($values[$key] ?? '');
 ?>
 <form action="<?= $formAction ?>" method="POST" class="customer-form">
     <input type="hidden" name="csrf" value="<?= $_SESSION['csrf'] ?>">
     <input type="hidden" name="userId" value="<?= $userId ?>">
+<<<<<<< Updated upstream
     <input type="hidden" name="back" value="<?= htmlspecialchars($backLink) ?>">
+=======
+>>>>>>> Stashed changes
 
     <div class="form-grid">
         <!-- Full Name | Phone Number -->
@@ -54,11 +65,15 @@ $val = fn($key) => htmlspecialchars($values[$key] ?? '');
     </div>
 
     <div class="form-actions">
+<<<<<<< Updated upstream
         <!-- Back/Cancel: the page the user came from (same Manage Users tab) -->
         <a href="<?= htmlspecialchars($backLink) ?>" class="btn btn-secondary form-back">Back</a>
         <?php if ($isEdit): ?>
             <a href="<?= htmlspecialchars($backLink) ?>" class="btn btn-secondary">Cancel</a>
         <?php endif; ?>
+=======
+        <a href="<?= $cancelLink ?>" class="btn btn-secondary">Cancel</a>
+>>>>>>> Stashed changes
         <button type="submit" class="btn"><?= $isEdit ? 'Save Changes' : 'Create Customer Profile' ?></button>
     </div>
 </form>

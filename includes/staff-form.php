@@ -1,13 +1,13 @@
 <?php
-// staff form for admin/add-staff.php and view/admin/view-staff.php
-// set by the including page:
-//   $formAction  path to save-staff.php
-//   $returnTo    'add-staff' or 'view-staff'
-//   $values      field values, or []
-//   $userId      0 when adding
-//   $positions   suggestions for Position
-//   $draftId     optional, the draft being continued
-//   $backLink    where Back/Cancel (and saving) go, from backUrl() in includes/back-link.php
+// staff details form, shared by admin/add-staff.php and view/admin/view-staff.php
+// the including page sets:
+//   $formAction  path to admin/save-staff.php from that page
+//   $returnTo    'add-staff' or 'view-staff', where save-staff.php sends the user back to on an error
+//   $values      field values to show: what was typed before an error, the saved staff when editing, or []
+//   $userId      the staff member's user_id when editing, 0 when adding
+//   $positions   positions already in use, offered as suggestions
+//   $draftId     (optional) the StaffDrafts row being continued, 0 or unset otherwise
+// the @var lines tell the editor these come from the including page, so it doesn't flag them as undefined
 
 /** @var string $formAction */
 /** @var string $returnTo */

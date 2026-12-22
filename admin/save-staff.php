@@ -12,8 +12,6 @@ if ($_SERVER["REQUEST_METHOD"] != "POST" || !hash_equals($_SESSION['csrf'] ?? ''
 }
 
 require '../db_connect.php';
-require '../includes/staff-codes.php';
-require '../includes/back-link.php';
 
 $userId   = (int) ($_POST['userId'] ?? 0); // 0 = new
 $fullName = trim($_POST['fullName'] ?? '');
