@@ -1,46 +1,37 @@
 <?php
-// "Submit a Form": book a visit for one of the customer's pets; saved by save-form.php
+// saves a booking from submit.php as a Pending appointment, and leaves the customer a notification
 require '../includes/customer-common.php';
-requireRole(['Customer', 'Guest'], '..');
-$root = '..';
-$title = 'Submit a Form';
-[, $custId] = currentIds($conn);
-$pets    = rows($conn, "SELECT pet_id, pet_name FROM Pets WHERE customer_id = ? ORDER BY pet_name", $custId);
-$doctors = $conn->query("SELECT doctor_id, doctor_fullName, doctor_specialization FROM Doctors ORDER BY doctor_fullName")->fetch_all(MYSQLI_ASSOC);
-$preset  = (int)($_GET['pet'] ?? 0); // from the "Book a visit" button on My Pets
-include '../includes/customer-head.php';
-?>
-    <main class="container">
-        <div class="cust-card">
-            <h1>Submit a Form</h1>
-            <?php if ($isGuest): ?>
-                <p class="empty-note">Sign up or log in to book a visit.</p>
-            <?php elseif (!$pets): ?>
-                <p class="empty-note">Register a pet first, then come back to book. <a href="../pets/register-pet.php">Register a Pet</a></p>
-            <?php elseif (!$doctors): ?>
-                <p class="empty-note">No doctors are available to book yet. Please contact the clinic.</p>
-            <?php else: ?>
-            <form action="save-form.php" method="POST">
-                <?= csrfField() ?>
-                <label class="field"><span>Pet</span>
-                    <select name="pet_id" required>
-                        <?php foreach ($pets as $p): ?><option value="<?= (int)$p['pet_id'] ?>" <?= $p['pet_id'] == $preset ? 'selected' : '' ?>><?= h($p['pet_name']) ?></option><?php endforeach; ?>
-                    </select></label>
-                <label class="field"><span>Service</span>
-                    <select name="service" required>
-                        <?php foreach (['Vaccination', 'Check-Up', 'Grooming'] as $s): ?><option><?= $s ?></option><?php endforeach; ?>
-                    </select></label>
-                <label class="field"><span>Doctor</span>
-                    <select name="doctor_id" required>
-                        <?php foreach ($doctors as $d): ?><option value="<?= (int)$d['doctor_id'] ?>"><?= h($d['doctor_fullName']) ?> (<?= h($d['doctor_specialization']) ?>)</option><?php endforeach; ?>
-                    </select></label>
-                <label class="field"><span>Date and time</span><input type="datetime-local" name="appt_date" min="<?= date('Y-m-d\TH:i') ?>" required></label>
-                <div class="form-actions">
-                    <a href="overview.php" class="btn btn-secondary">Cancel</a>
-                    <button type="submit" class="btn">Send Form</button>
-                </div>
-            </form>
-            <?php endif; ?>
-        </div>
-    </main>
-<?php include '../includes/customer-foot.php'; ?>
+blockGuests('../form/overview.php');
+requireRole(['Customer'], '..');
+requirePost('submit.php');
+
+[$userId, $custId] = currentIds($conn);
+$petId    = (int)($_POST['pet_id'] ?? 0);
+$doctorId = (int)($_POST['doctor_id'] ?? 0);
+$service  = $_POST['service'] ?? '';
+$day      = $_POST['appt_date'] ?? '';
+$slot     = $_POST['slot'] ?? '';
+
+// the pet must belong to this customer, the doctor must exist, and the slot must still be free
+$pet = rows($conn, "SELECT pet_name FROM Pets WHERE customer_id = $custId AND pet_id = ?", $petId);
+$doc = rows($conn, "SELECT doctor_id FROM Doctors WHERE doctor_id = ?", $doctorId);
+
+if (!$pet || !$doc || !isset($CLINIC['services'][$service]) || !in_array($slot, freeSlots($conn, $doctorId, $day), true)) {
+    flash('error', 'Choose your pet, a service, a doctor, a date and a free time. The time may have just been taken.');
+    header('Location: submit.php');
+    exit();
+}
+$when = DateTime::createFromFormat('Y-m-d H:i', "$day $slot");
+$date = $when->format('Y-m-d H:i:s');
+$stmt = $conn->prepare("INSERT INTO Appointments (pet_id, doctor_id, appt_date, appt_serviceType) VALUES (?, ?, ?, ?)");
+$stmt->bind_param("iiss", $petId, $doctorId, $date, $service);
+$stmt->execute();
+
+$msg = "Your $service form for {$pet[0]['pet_name']} on " . $when->format('j M Y, g:i A') . " was received.";
+$stmt = $conn->prepare("INSERT INTO Notifications (user_id, notif_message) VALUES (?, ?)");
+$stmt->bind_param("is", $userId, $msg);
+$stmt->execute();
+
+flash('success', 'Form sent. The clinic will confirm it.');
+header('Location: overview.php');
+exit();
