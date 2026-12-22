@@ -18,7 +18,6 @@ $sql = "SELECT
         ORDER BY a.appt_date DESC";
 $result = $conn->query($sql);
 ?>
-
 <!DOCTYPE html>
 <html>
 <head>
@@ -40,12 +39,10 @@ $result = $conn->query($sql);
     </style>
 </head>
 <body>
-
 <div class="navbar">
     <div>PetSense - Staff View</div>
     <div>Welcome, <?php echo htmlspecialchars($_SESSION['username'] ?? 'Staff'); ?>!</div>
 </div>
-
 <div class="container">
     <a href="dashboard.php" class="back-link">← Back to Dashboard</a>
     <div class="card">
