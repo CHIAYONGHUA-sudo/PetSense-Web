@@ -11,3 +11,52 @@
 .faq details { background: var(--surface, #fff); border: 1px solid var(--border, #d6dfc8); border-radius: 8px; padding: 10px 16px; margin-bottom: 8px; }
 .faq summary { cursor: pointer; font-weight: bold; }
 .faq details p { margin: 8px 0 2px; }
+
+/* assistant chat */
+.ca-open { position: fixed; right: 16px; bottom: 16px; z-index: 20; padding: 10px 18px; border: 0; border-radius: 24px; background: var(--primary, #558b2f); color: #fff; font: bold 15px Arial, sans-serif; cursor: pointer; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
+.ca-panel { position: fixed; right: 16px; bottom: 64px; z-index: 20; width: min(360px, calc(100% - 32px)); max-height: 70vh; display: flex; flex-direction: column; background: var(--surface, #fff); border: 1px solid var(--border, #c5e1a5); border-radius: 12px; box-shadow: 0 4px 16px rgba(0, 0, 0, .25); overflow: hidden; }
+.ca-panel[hidden] { display: none; }
+.ca-panel header { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: var(--primary, #558b2f); color: #fff; }
+.ca-panel header button { background: none; border: 0; color: #fff; font-size: 22px; line-height: 1; cursor: pointer; }
+.ca-log { flex: 1; overflow-y: auto; min-height: 120px; padding: 12px; }
+.ca-msg { max-width: 85%; margin: 0 0 8px; padding: 8px 12px; border-radius: 12px; white-space: pre-line; }
+.ca-bot { background: #eef5e4; margin-right: auto; }
+.ca-me { background: var(--primary, #558b2f); color: #fff; margin-left: auto; }
+.ca-msg .btn { margin-top: 6px; }
+.ca-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 8px; }
+.ca-chips button { padding: 4px 10px; font-size: 12px; border: 1px solid var(--border, #c5e1a5); border-radius: 14px; background: #fff; cursor: pointer; }
+#ca-form { display: flex; gap: 6px; padding: 10px 12px; border-top: 1px solid var(--border, #c5e1a5); }
+#ca-form input { flex: 1; margin: 0; }
+
+/* status tracker */
+.track { display: flex; gap: 3px; margin: 0; padding: 0; list-style: none; font-size: 11px; }
+.track li { flex: 1; min-width: 46px; padding-top: 4px; border-top: 4px solid var(--border, #c5e1a5); color: #6b7c6b; }
+.track li.done { border-color: var(--primary, #558b2f); color: var(--text, #222); }
+.track li.now { border-color: #f2a900; font-weight: bold; color: var(--text, #222); }
+
+/* symptom checker */
+.check { display: flex; gap: 8px; align-items: center; margin: 6px 0; font-weight: normal; }
+.check input { width: auto; margin: 0; flex: none; }
+.sym-group { margin: 14px 0 0; padding: 0; border: 0; }
+.sym-group legend { padding: 0; font-weight: bold; }
+.sym-result { margin: 20px 0; padding: 14px 16px; border-left: 6px solid; border-radius: 6px; background: #fff; }
+.sym-3 { border-color: #c62828; } .sym-2 { border-color: #ef6c00; } .sym-1 { border-color: #2e7d32; }
+
+/* species guide, health plans, booking slots */
+.sp-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.sp-tabs button { padding: 8px 18px; border: 1px solid var(--primary, #558b2f); border-radius: 20px; background: #fff; color: var(--primary, #558b2f); font-weight: bold; cursor: pointer; }
+.sp-tabs button[aria-pressed="true"] { background: var(--primary, #558b2f); color: #fff; }
+.sp-panel[hidden] { display: none; }
+.sp-facts dt { margin-top: 8px; font-weight: bold; }
+.sp-facts dd { margin: 0; }
+.plan-box { margin: 16px 0; padding: 14px 16px; background: #eef5e4; border-radius: 8px; }
+.plan-box p { margin: 4px 0; }
+.plan-price { font-size: 1.5rem; }
+.slot-field { margin: 12px 0 0; padding: 0; border: 0; }
+.slot-field legend { padding: 0; font-weight: bold; }
+.slot-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.slot { position: relative; margin: 0; }
+.slot input { position: absolute; opacity: 0; width: auto; margin: 0; }
+.slot span { display: inline-block; padding: 6px 14px; border: 1px solid var(--primary, #558b2f); border-radius: 6px; cursor: pointer; }
+.slot input:checked + span { background: var(--primary, #558b2f); color: #fff; }
+.slot input:focus-visible + span { outline: 3px solid #f2a900; outline-offset: 2px; }
