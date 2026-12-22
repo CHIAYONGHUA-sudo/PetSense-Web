@@ -18,6 +18,18 @@ $mailSettings = [
     "fromName"  => "PetSense",
 ];
 
+// shown on support/contact.php and support/faq.php
+$supportContact = [
+    "email"   => "support@petsense.com",
+    "phone"   => "+60 17-247 3232",
+    "address" => "Cyber Jaya, Malaysia",
+    "hours"   => [
+        "Monday – Friday" => "9:00 am – 6:00 pm",
+        "Saturday"        => "9:00 am – 1:00 pm",
+        "Sunday & public holidays" => "Closed",
+    ],
+];
+
 // the site's address, used to build links in emails
 $siteUrl = "http://localhost/PetSense-Web";
 ?>
