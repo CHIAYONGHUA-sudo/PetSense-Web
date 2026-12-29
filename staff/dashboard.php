@@ -109,11 +109,20 @@ $pickups_today = $conn->query("SELECT COUNT(*) AS c FROM Appointments WHERE appt
         <div class="card">
             <h2>Pet Status</h2>
             <table>
-                <tr><th>Pet Name</th><th>Status</th><th>Pick-up</th><th>Action</th></tr>
+                <tr>
+                    <th>Pet Name</th>
+                    <th>Status</th>
+                    <th>Pick-up</th>
+                    <th>Medicine</th>
+                    <th>Doctor</th>
+                    <th>Action</th>
+                </tr>
                 <?php
-                $sql = "SELECT a.appt_id, p.pet_name, a.appt_status, a.appt_pickUpTime
+                $sql = "SELECT a.appt_id, p.pet_name, a.appt_status, a.appt_pickUpTime,
+                               a.appt_medicineNotes, d.doctor_fullName
                         FROM Appointments a
                         JOIN Pets p ON a.pet_id = p.pet_id
+                        LEFT JOIN Doctors d ON a.doctor_id = d.doctor_id
                         LIMIT 3";
                 $result = $conn->query($sql);
                 if ($result && $result->num_rows > 0) {
@@ -124,11 +133,13 @@ $pickups_today = $conn->query("SELECT COUNT(*) AS c FROM Appointments WHERE appt
                         echo "<td>" . htmlspecialchars($row['pet_name']) . "</td>";
                         echo "<td class='$statusClass'>" . htmlspecialchars($row['appt_status']) . "</td>";
                         echo "<td>$pickup</td>";
+                        echo "<td>" . htmlspecialchars($row['appt_medicineNotes'] ?? '-') . "</td>";
+                        echo "<td>" . htmlspecialchars($row['doctor_fullName'] ?? '-') . "</td>";
                         echo "<td><a href='edit_status.php?appt_id=" . $row['appt_id'] . "' class='btn-edit'>Edit</a></td>";
                         echo "</tr>";
                     }
                 } else {
-                    echo "<tr><td colspan='4' style='text-align:center;'>No records.</td></tr>";
+                    echo "<tr><td colspan='6' style='text-align:center;'>No records.</td></tr>";
                 }
                 ?>
             </table>
