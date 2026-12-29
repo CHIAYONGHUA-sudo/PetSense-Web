@@ -3,13 +3,17 @@ session_start();
 $conn = new mysqli("localhost", "root", "", "petsense_db");
 $appt_id = isset($_GET['appt_id']) ? (int)$_GET['appt_id'] : 0;
 
-$stmt = $conn->prepare("SELECT a.appt_id, p.pet_name, a.appt_status FROM Appointments a JOIN Pets p ON a.pet_id = p.pet_id WHERE a.appt_id = ?");
+$stmt = $conn->prepare("SELECT a.appt_id, p.pet_name, a.appt_status, a.appt_medicineNotes
+                        FROM Appointments a
+                        JOIN Pets p ON a.pet_id = p.pet_id
+                        WHERE a.appt_id = ?");
 $stmt->bind_param("i", $appt_id);
 $stmt->execute();
 $pet = $stmt->get_result()->fetch_assoc();
 
 $pet_name = $pet ? $pet['pet_name'] : "Unknown";
 $current_status = $pet ? $pet['appt_status'] : "Pending";
+$current_notes = $pet ? ($pet['appt_medicineNotes'] ?? '') : '';
 ?>
 <!DOCTYPE html>
 <html>
@@ -17,10 +21,10 @@ $current_status = $pet ? $pet['appt_status'] : "Pending";
     <title>Edit Status</title>
     <style>
         body { background-color: #f4f6f8; font-family: Arial; padding: 50px; }
-        .form-card { background: white; padding: 30px; border-radius: 10px; max-width: 400px; margin: auto; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .form-card { background: white; padding: 30px; border-radius: 10px; max-width: 450px; margin: auto; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
         h2 { color: #2E7D32; }
         label { display: block; margin-top: 15px; font-weight: bold; }
-        select { width: 100%; padding: 10px; margin-top: 5px; border-radius: 5px; border: 1px solid #ccc; }
+        select, textarea { width: 100%; padding: 10px; margin-top: 5px; border-radius: 5px; border: 1px solid #ccc; box-sizing: border-box; }
         button { background-color: #8BC34A; color: white; padding: 10px 15px; border: none; border-radius: 5px; margin-top: 20px; width: 100%; cursor: pointer; font-size: 16px; }
         .back-link { display: block; text-align: center; margin-top: 15px; color: #666; text-decoration: none; }
     </style>
@@ -38,6 +42,10 @@ $current_status = $pet ? $pet['appt_status'] : "Pending";
             <option value="Completed" <?php if($current_status=='Completed') echo 'selected'; ?>>Completed</option>
             <option value="Cancelled" <?php if($current_status=='Cancelled') echo 'selected'; ?>>Cancelled</option>
         </select>
+
+        <label>Medicine / Prescription Notes:</label>
+        <textarea name="medicine_notes" rows="3"><?php echo htmlspecialchars($current_notes); ?></textarea>
+
         <button type="submit">Save Changes</button>
     </form>
     <a href="dashboard.php" class="back-link">← Back</a>
