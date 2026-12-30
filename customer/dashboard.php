@@ -23,7 +23,6 @@ include '../includes/customer-head.php';
         <div class="page-header">
             <h1>Welcome, <?= h($_SESSION['username']) ?></h1>
             <div>
-                <a href="../support/symptom-checker.php" class="btn btn-secondary">Symptom Checker</a>
                 <a href="../form/submit.php" class="btn no-guest">Submit a Form</a>
             </div>
         </div>
@@ -51,9 +50,6 @@ include '../includes/customer-head.php';
                 </table></div>
             <?php endif; ?>
         </div>
-
-        <h2>Explore</h2>
-        <p><a href="../support/species-guide.php" class="btn btn-secondary">Species Guide</a> <a href="../support/health-plans.php" class="btn btn-secondary">Health Plans</a></p>
 
         <h2>Notifications</h2>
         <?php if (!$notifs): ?>

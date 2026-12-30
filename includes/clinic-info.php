@@ -1,5 +1,5 @@
 <?php
-// Clinic facts used by the Species Guide, Health Plans and booking pages (one place to edit).
+// Clinic opening hours and slot length, used by the booking pages (one place to edit).
 // These are SAMPLE values: change them to match the real clinic.
 $CLINIC = [
     'open' => '09:00', 'close' => '18:00', 'slot_minutes' => 60,
@@ -19,13 +19,3 @@ $CLINIC = [
                      'first_vaccine' => 'No routine vaccine for most pet birds. First health check at 6 to 8 weeks', 'schedule' => 'Check-up every year'],
     ],
 ];
-
-// monthly price, pay-per-visit cost and yearly saving for one animal and size
-function planFigures(string $species, string $size): array {
-    global $CLINIC;
-    $base = 0;
-    foreach ($CLINIC['plan_includes'] as $svc => $n) { $base += $CLINIC['services'][$svc] * $n; }
-    $payg = $base * $CLINIC['sizes'][$size] * $CLINIC['species'][$species]['factor'];
-    $monthly = (int)ceil($payg * (1 - $CLINIC['plan_discount']) / 12);
-    return ['monthly' => $monthly, 'payg' => (int)round($payg), 'saving' => (int)round($payg - $monthly * 12)];
-}
