@@ -46,16 +46,16 @@ function statusBadge(string $s): string {
     return '<span class="badge ' . $class . '">' . h($s) . '</span>';
 }
 
-// progress bar for a form's status; the steps follow the staff status list, any other status just shows as a badge
+// status of a form: the current step as a label and one slim progress bar; any status not in the list shows as a badge
 function statusTracker(string $status): string {
     $steps = ['Pending', 'Confirmed', 'In Treatment', 'Recovering', 'Ready', 'Completed'];
     $at = array_search($status, $steps);
     if ($at === false) return statusBadge($status);
-    $out = '<ol class="track" aria-label="Status: ' . h($status) . '">';
-    foreach ($steps as $i => $s) {
-        $out .= '<li class="' . ($i < $at ? 'done' : ($i === $at ? 'now' : '')) . '">' . h($s) . '</li>';
-    }
-    return $out . '</ol>';
+    $n = count($steps);
+    $pct = (int)round(100 * ($at + 1) / $n);
+    return '<div class="track-simple' . ($status === 'Pending' ? ' is-pending' : '') . '" aria-label="Status: ' . h($status) . ', step ' . ($at + 1) . ' of ' . $n . '">'
+         . '<div class="track-top"><span class="track-label">' . h($status) . '</span><span class="track-step">' . ($at + 1) . '/' . $n . '</span></div>'
+         . '<span class="track-bar"><span style="width:' . $pct . '%"></span></span></div>';
 }
 
 // free time slots (like "09:00") for one doctor on one date: clinic hours minus slots already booked
