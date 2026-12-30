@@ -1,87 +1,97 @@
 <?php
 session_start();
-if (!isset($_SESSION['user_role']) || $_SESSION['user_role'] != 'Staff') {
+require_once __DIR__ . '/../includes/staff-page-nav.php'; // admins see the admin nav bar
+// staff and admins only; saved by update_pet.php
+$role = $_SESSION['user_role'] ?? '';
+if (!in_array($role, ['Staff', 'Admin'], true)) {
     header("Location: ../index.php");
     exit();
 }
 
-$conn = new mysqli("localhost", "root", "", "petsense_db");
-if ($conn->connect_error) die("Connection failed: " . $conn->connect_error);
+// token so the save can't be triggered from another site
+if (empty($_SESSION['csrf'])) {
+    $_SESSION['csrf'] = bin2hex(random_bytes(16));
+}
 
-$search = isset($_GET['search']) ? trim($_GET['search']) : "";
-if ($search != "") {
-    $stmt = $conn->prepare("SELECT * FROM Pets WHERE pet_name LIKE ? OR pet_type LIKE ?");
-    $like = "%" . $search . "%";
-    $stmt->bind_param("ss", $like, $like);
-    $stmt->execute();
-    $result = $stmt->get_result();
-} else {
-    $result = $conn->query("SELECT * FROM Pets ORDER BY pet_id DESC");
+require '../db_connect.php';
+
+$pet_id = (int) ($_GET['pet_id'] ?? 0);
+$stmt = $conn->prepare("SELECT p.*, c.cust_fullName FROM Pets p JOIN Customers c ON c.customer_id = p.customer_id WHERE p.pet_id = ?");
+$stmt->bind_param("i", $pet_id);
+$stmt->execute();
+$pet = $stmt->get_result()->fetch_assoc();
+$stmt->close();
+
+if (!$pet) {
+    $_SESSION['popup'] = ['type' => 'error', 'message' => 'That pet was not found.'];
+    header("Location: dashboard.php");
+    exit();
+}
+
+// same types as the register form, plus this pet's own if it isn't one of them
+$types = ['Cat', 'Dog', 'Rabbit', 'Bird', 'Other'];
+if (!in_array($pet['pet_type'], $types, true)) {
+    $types[] = $pet['pet_type'];
 }
 ?>
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Pet Management</title>
+    <meta charset="UTF-8">
+    <title>Edit Pet</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
         body { background-color: #f4f6f8; color: #333; }
         .navbar { background-color: #9ACD32; padding: 15px 30px; color: #2c3e50; display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 18px; }
-        .container { padding: 30px; max-width: 1100px; margin: 0 auto; }
-        .card { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
-        h2 { color: #2E7D32; margin-bottom: 20px; }
-        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
-        .search-box { display: flex; gap: 10px; }
-        .search-box input { padding: 10px; border: 1px solid #ccc; border-radius: 8px; width: 250px; }
-        .search-box button { background-color: #8BC34A; color: white; padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
-        .add-btn { background-color: #66BB6A; color: white; padding: 10px 20px; text-decoration: none; border-radius: 8px; font-weight: bold; }
-        table { width: 100%; border-collapse: collapse; }
-        th { background-color: #8BC34A; color: white; padding: 12px; text-align: left; }
-        td { padding: 12px; border-bottom: 1px solid #eee; }
-        tr:hover { background-color: #f1f8e9; }
-        .btn-edit { color: #2196F3; text-decoration: none; font-weight: bold; margin-right: 10px; }
-        .btn-delete { color: #F44336; text-decoration: none; font-weight: bold; }
+        .container { padding: 40px 20px; max-width: 700px; margin: auto; }
+        .card { background: white; padding: 35px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h2 { color: #2E7D32; margin-bottom: 20px; border-bottom: 2px solid #9ACD32; padding-bottom: 10px; }
+        .form-group { margin-bottom: 18px; }
+        label { display: block; font-weight: bold; margin-bottom: 6px; color: #333; }
+        input, select, textarea { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 8px; font-family: inherit; }
+        .save-btn { background-color: #8BC34A; color: white; padding: 14px; border: none; border-radius: 8px; cursor: pointer; font-size: 16px; font-weight: bold; width: 100%; margin-top: 10px; }
         .back-link { display: inline-block; margin-bottom: 20px; color: #666; text-decoration: none; font-weight: bold; }
+        .owner { margin-bottom: 18px; }
     </style>
+    <?php adminNavHead('..'); // admin nav bar styles, see includes/staff-page-nav.php ?>
 </head>
-<body>
+<body class="<?= bodyClass() ?>">
+<?php if (isAdminView()): adminNav('..', 'pets/dashboard.php'); else: // staff nav bar ?>
 <div class="navbar">
     <div>PetSense - Staff View</div>
     <div>Welcome, <?php echo htmlspecialchars($_SESSION['username'] ?? 'Staff'); ?>!</div>
 </div>
+<?php endif; ?>
 <div class="container">
-    <a href="../staff/dashboard.php" class="back-link">← Back to Staff Dashboard</a>
+    <a href="dashboard.php" class="back-link">← Back to Pets</a>
     <div class="card">
-        <div class="top-bar">
-            <h2>🐾 Registered Pets</h2>
-            <form method="GET" class="search-box">
-                <input type="text" name="search" placeholder="Search pet name / type..." value="<?php echo htmlspecialchars($search); ?>">
-                <button type="submit">Search</button>
-            </form>
-            <a href="../form/pet/pet_register.php" class="add-btn">+ Add New Pet</a>
-        </div>
-        <table>
-            <tr><th>ID</th><th>Pet Name</th><th>Type</th><th>Breed</th><th>Medical Notes</th><th>Action</th></tr>
-            <?php
-            if ($result && $result->num_rows > 0) {
-                while($row = $result->fetch_assoc()) {
-                    echo "<tr>";
-                    echo "<td>#" . $row['pet_id'] . "</td>";
-                    echo "<td><strong>" . htmlspecialchars($row['pet_name']) . "</strong></td>";
-                    echo "<td>" . htmlspecialchars($row['pet_type']) . "</td>";
-                    echo "<td>" . htmlspecialchars($row['pet_breed'] ?? '-') . "</td>";
-                    echo "<td>" . (trim($row['pet_medicalNotes'] ?? '') != '' ? 'Yes' : 'No') . "</td>";
-                    echo "<td>
-                            <a href='edit_pet.php?pet_id=" . $row['pet_id'] . "' class='btn-edit'>Edit</a>
-                            <a href='delete_pet.php?pet_id=" . $row['pet_id'] . "' onclick=\"return confirm('Delete this pet?');\" class='btn-delete'>Delete</a>
-                          </td>";
-                    echo "</tr>";
-                }
-            } else {
-                echo "<tr><td colspan='6' style='text-align:center;'>No pets found.</td></tr>";
-            }
-            ?>
-        </table>
+        <h2>🐾 Edit Pet</h2>
+        <p class="owner"><strong>Owner:</strong> <?= htmlspecialchars($pet['cust_fullName']) ?></p>
+        <form action="update_pet.php" method="POST">
+            <input type="hidden" name="csrf" value="<?= $_SESSION['csrf'] ?>">
+            <input type="hidden" name="pet_id" value="<?= $pet['pet_id'] ?>">
+            <div class="form-group">
+                <label for="pet_name">Pet Name</label>
+                <input type="text" id="pet_name" name="pet_name" maxlength="100" value="<?= htmlspecialchars($pet['pet_name']) ?>" required>
+            </div>
+            <div class="form-group">
+                <label for="pet_type">Pet Type</label>
+                <select id="pet_type" name="pet_type" required>
+                    <?php foreach ($types as $type): ?>
+                        <option value="<?= htmlspecialchars($type) ?>" <?= $type === $pet['pet_type'] ? 'selected' : '' ?>><?= htmlspecialchars($type) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="pet_breed">Breed (Optional)</label>
+                <input type="text" id="pet_breed" name="pet_breed" maxlength="100" value="<?= htmlspecialchars($pet['pet_breed'] ?? '') ?>">
+            </div>
+            <div class="form-group">
+                <label for="pet_medicalNotes">Medical Notes (Optional)</label>
+                <textarea id="pet_medicalNotes" name="pet_medicalNotes" rows="4"><?= htmlspecialchars($pet['pet_medicalNotes'] ?? '') ?></textarea>
+            </div>
+            <button type="submit" class="save-btn">Save Changes</button>
+        </form>
     </div>
 </div>
 </body>

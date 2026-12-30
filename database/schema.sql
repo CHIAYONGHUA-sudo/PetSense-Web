@@ -27,6 +27,9 @@ ALTER TABLE Users
     ADD COLUMN IF NOT EXISTS user_verifyToken CHAR(64) NULL,
     ADD COLUMN IF NOT EXISTS user_verifyExpires DATETIME NULL;
 
+-- profile picture: file name inside uploads/avatars/, NULL = none (set on user/settings.php)
+ALTER TABLE Users ADD COLUMN IF NOT EXISTS user_avatar VARCHAR(40) NULL;
+
 CREATE TABLE IF NOT EXISTS Customers (
     customer_id     INT AUTO_INCREMENT PRIMARY KEY,
     user_id         INT NOT NULL UNIQUE,     -- one customer profile per user
@@ -51,7 +54,7 @@ CREATE TABLE IF NOT EXISTS Staffs (
     staff_fullName  VARCHAR(100) NOT NULL,
     staff_position  VARCHAR(100) NOT NULL,
     staff_phoneNo   VARCHAR(20)  NULL,
-    staff_code      VARCHAR(12)  NULL UNIQUE, -- per-position ID, e.g. RSP-01; set by includes/staff-codes.php
+    staff_code      VARCHAR(12)  NULL UNIQUE, -- per-position ID, e.g. RSP-001 (hex); set by includes/staff-codes.php
     FOREIGN KEY (user_id) REFERENCES Users(user_id) ON DELETE CASCADE
 );
 

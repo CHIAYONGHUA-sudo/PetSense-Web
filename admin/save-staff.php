@@ -6,7 +6,7 @@ if (($_SESSION['role'] ?? '') != "Admin") {
     header("Location: ../registration/index.php");
     exit();
 }
-if ($_SERVER["REQUEST_METHOD"] != "POST" || !hash_equals($_SESSION['csrf'] ?? '', $_POST['csrf'] ?? '')) {
+if ($_SERVER["REQUEST_METHOD"] != "POST" || empty($_SESSION['csrf']) || !hash_equals($_SESSION['csrf'], $_POST['csrf'] ?? '')) {
     header("Location: manage-users.php");
     exit();
 }
@@ -24,6 +24,16 @@ $username = trim($_POST['username'] ?? '');
 $password = $_POST['password'] ?? '';
 $draftId  = (int) ($_POST['draftId'] ?? 0); // 0 = not from a draft
 
+// typed in other capitals, e.g. "nurse": use the spelling already in the list
+foreach (staffPositions($conn) as $known) {
+    if (strcasecmp($known, $position) == 0) $position = $known;
+}
+
+// new doctors only: they go in the Doctors table, which has these instead of a phone number
+$isNewDoctor    = $userId == 0 && isDoctorPosition($position);
+$specialization = trim($_POST['specialization'] ?? '');
+$licenseNo      = trim($_POST['licenseNo'] ?? '');
+
 // save as draft (no password) and go back
 if (($_POST['action'] ?? '') == 'draft' && $userId == 0) {
     if ($fullName . $phone . $position . $email . $username == "") {
@@ -38,7 +48,11 @@ if (($_POST['action'] ?? '') == 'draft' && $userId == 0) {
     }
     $stmt->execute();
     $stmt->close();
-    $_SESSION['popup'] = ['type' => 'success', 'message' => 'Draft saved. You can finish it from the Staff table.'];
+    $message = 'Draft saved. You can finish it from the Staff table.';
+    if ($isNewDoctor && $specialization . $licenseNo != "") {
+        $message .= " The specialization and licence no. aren't kept in drafts, so type them again then.";
+    }
+    $_SESSION['popup'] = ['type' => 'success', 'message' => $message];
     header("Location: " . backUrl("manage-users.php"));
     exit();
 }
@@ -47,7 +61,11 @@ if (($_POST['action'] ?? '') == 'draft' && $userId == 0) {
 if ($fullName == "" || $position == "" || $username == "") {
     fail("Please fill in every field.");
 }
-if (!preg_match('/^\+?[0-9 \-]{7,19}$/', $phone)) {
+if ($isNewDoctor) {
+    if ($specialization == "" || $licenseNo == "") {
+        fail("Please enter the doctor's specialization and licence number.");
+    }
+} elseif (!preg_match('/^\+?[0-9 \-]{7,19}$/', $phone)) {
     fail("Please enter a valid phone number.");
 }
 if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
@@ -62,17 +80,26 @@ $conn->begin_transaction();
 try {
     if ($userId == 0) {
         $hash = password_hash($password, PASSWORD_DEFAULT);
-        $stmt = $conn->prepare("INSERT INTO Users (username, user_email, user_password, user_role) VALUES (?, ?, ?, 'Staff')");
-        $stmt->bind_param("sss", $username, $email, $hash);
+        $role = $isNewDoctor ? 'Doctor' : 'Staff';
+        $stmt = $conn->prepare("INSERT INTO Users (username, user_email, user_password, user_role) VALUES (?, ?, ?, ?)");
+        $stmt->bind_param("ssss", $username, $email, $hash, $role);
         $stmt->execute();
         $userId = $conn->insert_id;
         $stmt->close();
 
-        $stmt = $conn->prepare("INSERT INTO Staffs (user_id, staff_fullName, staff_position, staff_phoneNo) VALUES (?, ?, ?, ?)");
-        $stmt->bind_param("isss", $userId, $fullName, $position, $phone);
-        $stmt->execute();
-        $staffCode = assignStaffCode($conn, $conn->insert_id, $position);
-        $stmt->close();
+        if ($isNewDoctor) {
+            $stmt = $conn->prepare("INSERT INTO Doctors (user_id, doctor_fullName, doctor_specialization, doctor_licenseNo) VALUES (?, ?, ?, ?)");
+            $stmt->bind_param("isss", $userId, $fullName, $specialization, $licenseNo);
+            $stmt->execute();
+            $staffCode = idCode('DOC', $conn->insert_id);
+            $stmt->close();
+        } else {
+            $stmt = $conn->prepare("INSERT INTO Staffs (user_id, staff_fullName, staff_position, staff_phoneNo) VALUES (?, ?, ?, ?)");
+            $stmt->bind_param("isss", $userId, $fullName, $position, $phone);
+            $stmt->execute();
+            $staffCode = assignStaffCode($conn, $conn->insert_id, $position);
+            $stmt->close();
+        }
 
         // draft is done, remove it
         if ($draftId) {
@@ -89,6 +116,11 @@ try {
         $stmt->execute();
         $before = $stmt->get_result()->fetch_assoc();
         $stmt->close();
+
+        if (isDoctorPosition($position) && !isDoctorPosition($before['staff_position'] ?? '')) {
+            $conn->rollback();
+            fail("Staff can't be changed into a doctor here. Add them as a new doctor instead.");
+        }
 
         // the JOIN limits this to staff
         $stmt = $conn->prepare("
@@ -107,7 +139,7 @@ try {
             $stmt->execute();
             $stmt->close();
         }
-        // staff ID, e.g. RSP-02; a new position gets the next ID for that position
+        // staff ID, e.g. RSP-002; a new position gets the next ID for that position
         $staffCode = $before['staff_code'] ?? "staff #$userId";
         if ($before && (!$before['staff_code'] || staffCodePrefix($position) != staffCodePrefix($before['staff_position']))) {
             $staffCode = assignStaffCode($conn, $before['staff_id'], $position);
@@ -120,7 +152,9 @@ try {
 } catch (mysqli_sql_exception $e) {
     $conn->rollback();
     if ($e->getCode() == 1062) { // duplicate entry
-        fail("That username or email is already used by another account.");
+        fail(str_contains($e->getMessage(), 'doctor_licenseNo')
+            ? "That licence number is already used by another doctor."
+            : "That username or email is already used by another account.");
     }
     fail("Saving failed, please try again.");
 }

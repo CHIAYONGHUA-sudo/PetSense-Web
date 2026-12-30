@@ -1,5 +1,13 @@
 <?php
 session_start();
+require_once __DIR__ . '/../../includes/staff-page-nav.php'; // admins see the admin nav bar
+// staff and admins only; Back goes to the user's own dashboard
+$role = $_SESSION['user_role'] ?? '';
+if (!in_array($role, ['Staff', 'Admin'], true)) {
+    header("Location: ../../index.php");
+    exit();
+}
+$dashboardLink = $role == 'Admin' ? '../../admin/dashboard.php' : '../../staff/dashboard.php';
 // 引入数据库连接 (退回上一级找 db_connect)
 require_once '../../db_connect.php';
 
@@ -41,16 +49,19 @@ $result = $conn->query($sql);
         .btn-view { background-color: #2196F3; color: white; padding: 6px 12px; text-decoration: none; border-radius: 5px; font-size: 14px; }
         .btn-view:hover { background-color: #1976D2; }
     </style>
+    <?php adminNavHead('../..'); // admin nav bar styles, see includes/staff-page-nav.php ?>
 </head>
-<body>
+<body class="<?= bodyClass() ?>">
 
+<?php if (isAdminView()): adminNav('../..', 'form/staff/Staff_submitted_forms.php'); else: // staff nav bar ?>
     <div class="navbar">
         <div>PetSense - Staff View</div>
         <div>Welcome, Staff!</div>
     </div>
+<?php endif; ?>
 
     <div class="container">
-        <a href="../../staff/dashboard.php" class="back-link">← Back to Dashboard</a>
+        <a href="<?= $dashboardLink ?>" class="back-link">← Back to Dashboard</a>
         
         <div class="card">
             <h2>All Submitted Forms (Appointments)</h2>
@@ -74,8 +85,8 @@ $result = $conn->query($sql);
                         echo "<td>#F-" . $row['appt_id'] . "</td>";
                         // 格式化时间
                         echo "<td>" . date('d M Y', strtotime($row['appt_date'])) . "</td>";
-                        echo "<td>" . $row['customer_name'] . "</td>";
-                        echo "<td><strong>" . $row['pet_name'] . "</strong></td>";
+                        echo "<td>" . htmlspecialchars($row['customer_name']) . "</td>";
+                        echo "<td><strong>" . htmlspecialchars($row['pet_name']) . "</strong></td>";
                         echo "<td>" . $row['service_type'] . "</td>";
                         echo "<td>" . $row['status'] . "</td>";
                         // 点击 View，跳转到你之前做的 update_status 或者详情页

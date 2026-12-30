@@ -1,5 +1,6 @@
 // .filter-bar[data-filter-table=id] filters that table; data-col = column index
 // text boxes match partially, dropdowns exactly
+// options are sorted with numbers in order (2 before 10); data-sort="text" sorts as plain text (hex IDs: 009, 00A, 010), "none" keeps the table's order
 document.querySelectorAll('.filter-bar').forEach(bar => {
     const table = document.getElementById(bar.dataset.filterTable);
     const body = table.tBodies[0];
@@ -64,7 +65,7 @@ document.querySelectorAll('.filter-bar').forEach(bar => {
         controls.forEach(control => {
             let values = [...new Set(rows.filter(row => passes(row, control)).map(row => cellValue(row, control.dataset.col)))];
             if (control.dataset.sort !== 'none') {
-                values.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+                values.sort((a, b) => a.localeCompare(b, undefined, { numeric: control.dataset.sort !== 'text' }));
             }
             setOptions(control, values);
         });

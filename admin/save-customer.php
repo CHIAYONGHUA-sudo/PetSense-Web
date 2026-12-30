@@ -6,13 +6,14 @@ if (($_SESSION['role'] ?? '') != "Admin") {
     header("Location: ../registration/index.php");
     exit();
 }
-if ($_SERVER["REQUEST_METHOD"] != "POST" || !hash_equals($_SESSION['csrf'] ?? '', $_POST['csrf'] ?? '')) {
+if ($_SERVER["REQUEST_METHOD"] != "POST" || empty($_SESSION['csrf']) || !hash_equals($_SESSION['csrf'], $_POST['csrf'] ?? '')) {
     header("Location: manage-users.php?view=users");
     exit();
 }
 
 require '../db_connect.php';
 require '../includes/back-link.php';
+require '../includes/id-codes.php';
 
 $userId   = (int) ($_POST['userId'] ?? 0); // 0 = new
 $fullName = trim($_POST['fullName'] ?? '');
@@ -53,7 +54,7 @@ try {
         $stmt->execute();
         $customerId = $conn->insert_id;
         $stmt->close();
-        $message = sprintf("Customer profile created for %s (CST-%02d).", $fullName, $customerId);
+        $message = "Customer profile created for $fullName (" . idCode('CST', $customerId) . ").";
     } else {
         // the JOIN limits this to customers
         $stmt = $conn->prepare("
@@ -73,8 +74,8 @@ try {
             $stmt->close();
         }
 
-        // customer ID, e.g. CST-03
-        $stmt = $conn->prepare("SELECT CONCAT('CST-', LPAD(customer_id, 2, '0')) FROM Customers WHERE user_id = ?");
+        // customer ID, e.g. CST-003
+        $stmt = $conn->prepare("SELECT " . idCodeSql('CST', 'customer_id') . " FROM Customers WHERE user_id = ?");
         $stmt->bind_param("i", $userId);
         $stmt->execute();
         $customerCode = $stmt->get_result()->fetch_row()[0] ?? "customer #$userId";

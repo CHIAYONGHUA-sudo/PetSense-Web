@@ -7,7 +7,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $password = $_POST['password'];
 
     // role comes from the DB, not the form
-    $stmt = $conn->prepare("SELECT user_password, user_role, user_emailVerified, user_approved FROM Users WHERE username = ?");
+    $stmt = $conn->prepare("SELECT user_password, user_role, user_emailVerified, user_approved, user_avatar FROM Users WHERE username = ?");
     $stmt->bind_param("s", $username);
     $stmt->execute();
     $user = $stmt->get_result()->fetch_assoc();
@@ -33,6 +33,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $_SESSION['username'] = $username;
         $_SESSION['role'] = $role;
         $_SESSION['user_role'] = $role; // staff pages check this name
+        $_SESSION['avatar'] = $user['user_avatar']; // nav bar picture, see includes/avatar.php
 
         if ($role == "Staff") {
             header("Location: staff/dashboard.php");

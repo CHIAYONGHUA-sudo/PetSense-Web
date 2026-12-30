@@ -13,7 +13,7 @@ function flash(string $type, string $message) { $_SESSION['popup'] = ['type' => 
 
 // first line of every handler after blockGuests(): only a POST with the right token gets through
 function requirePost(string $backTo) {
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !hash_equals($_SESSION['csrf'] ?? '', $_POST['csrf'] ?? '')) {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST' || empty($_SESSION['csrf']) || !hash_equals($_SESSION['csrf'], $_POST['csrf'] ?? '')) {
         flash('error', 'That form has expired. Please try again.');
         header("Location: $backTo");
         exit();

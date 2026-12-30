@@ -1,0 +1,198 @@
+/* colour palette, and the shared nav bar (includes/customer-nav.php)
+   style.css imports this file, so every page with style.css has it
+   staff-side pages load only this file for admins (includes/staff-page-nav.php), so the nav bar here
+   doesn't rely on style.css, and its selectors are specific enough to beat those pages' own
+   catch-all rules such as  * { font-family }  and  button { width: 100% } */
+
+/* colour palette */
+:root {
+    --bg: #f1f8e9;
+    --surface: #ffffff;
+    --primary: #7cb342;
+    --primary-dark: #558b2f;
+    --heading: #33691e;
+    --text: #37474f;
+    --muted: #78909c;
+    --border: #c5e1a5;
+    --error: #e53935;
+    --error-dark: #c62828;
+}
+
+.nav-bar {
+    display: flex;
+    align-items: stretch;
+    min-height: 62px; /* same height on every page */
+    background-color: var(--primary);
+    padding: 0 20px;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    box-sizing: border-box;
+}
+
+.nav-bar,
+.nav-bar * {
+    font-family: Arial, sans-serif;
+    line-height: normal;
+}
+
+.nav-bar a {
+    text-decoration: none;
+}
+
+.nav-bar .nav-brand {
+    color: var(--surface);
+    font-size: 20px;
+    font-weight: bold;
+    margin-right: 20px;
+    display: flex;
+    align-items: center;
+}
+
+/* nav dropdown */
+.nav-bar .dropbox {
+    position: relative;
+}
+
+.nav-bar .dropbox-toggle {
+    background: none;
+    color: var(--surface);
+    border: none;
+    cursor: pointer;
+    width: auto;
+    height: 100%;
+    margin: 0;
+    padding: 18px 15px;
+    border-radius: 0;
+    font-size: 15px;
+    font-weight: normal;
+    display: flex;
+    align-items: center;
+}
+
+.nav-bar .dropbox-toggle:hover,
+.nav-bar .dropbox.open .dropbox-toggle {
+    background-color: var(--primary-dark);
+}
+
+/* closed: clipped from the bottom so it unrolls on open (-10px leaves room for the shadow) */
+.nav-bar .dropbox-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    min-width: 180px;
+    padding: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.18);
+    z-index: 10;
+    visibility: hidden;
+    opacity: 0;
+    clip-path: inset(-10px -10px 100% -10px);
+    /* hide after the roll-up so closed links can't be focused */
+    transition: clip-path 0.25s ease, opacity 0.25s ease, visibility 0s linear 0.25s;
+}
+
+.nav-bar .dropbox.open .dropbox-menu {
+    visibility: visible;
+    opacity: 1;
+    clip-path: inset(-10px -10px -10px -10px);
+    transition: clip-path 0.25s ease, opacity 0.25s ease, visibility 0s;
+}
+
+/* reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    .nav-bar .dropbox-menu,
+    .nav-bar .dropbox.open .dropbox-menu {
+        transition: none;
+    }
+}
+
+.nav-bar .dropbox-menu a {
+    display: block;
+    margin: 0;
+    padding: 9px 12px;
+    border-radius: 6px;
+    color: var(--heading);
+    font-size: 16px;
+    font-weight: normal;
+}
+
+.nav-bar .dropbox-menu a:hover {
+    background-color: var(--bg);
+    color: var(--primary-dark);
+}
+
+/* active nav item */
+.nav-bar .nav-bar-highlight {
+    background-color: var(--primary-dark);
+    box-shadow: inset 0 -4px 0 var(--surface);
+}
+
+/* active link in a menu */
+.nav-bar .dropbox-menu a.drop-box-highlighted {
+    font-weight: bold;
+    padding-left: 22px;
+    background-color: var(--bg);
+}
+
+/* profile menu: far right, opens leftwards */
+.nav-bar .profile {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+}
+
+/* round icon button instead of a full-height block */
+.nav-bar .profile .dropbox-toggle {
+    height: auto;
+    padding: 6px;
+    border-radius: 50%;
+}
+
+.nav-bar .profile .dropbox-menu {
+    left: auto;
+    right: 0;
+}
+
+/* guest nav: Log In / Sign Up */
+.nav-bar .nav-actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.nav-bar .nav-link {
+    color: var(--surface);
+}
+
+.nav-bar .nav-link:hover {
+    text-decoration: underline;
+}
+
+/* round picture, or initials: in the nav bar, and (with .avatar-large from style.css) on the settings card */
+.avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    object-fit: cover; /* crops any shape to a circle without stretching */
+    box-sizing: border-box;
+}
+
+.avatar-initials {
+    background-color: var(--primary-dark);
+    color: var(--surface);
+    font-size: 11px;
+    font-weight: bold;
+}
+
+/* set by js/dropdown.js when a menu would run off the right edge */
+.nav-bar .dropbox-menu.dropbox-menu-right {
+    left: auto;
+    right: 0;
+}

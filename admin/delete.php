@@ -6,7 +6,7 @@ if (($_SESSION['role'] ?? '') != "Admin") {
     header("Location: ../registration/index.php");
     exit();
 }
-if ($_SERVER["REQUEST_METHOD"] != "POST" || !hash_equals($_SESSION['csrf'] ?? '', $_POST['csrf'] ?? '')) {
+if ($_SERVER["REQUEST_METHOD"] != "POST" || empty($_SESSION['csrf']) || !hash_equals($_SESSION['csrf'], $_POST['csrf'] ?? '')) {
     header("Location: manage-users.php");
     exit();
 }

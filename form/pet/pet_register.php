@@ -1,9 +1,13 @@
 <?php
 session_start();
-if (!isset($_SESSION['user_role']) || $_SESSION['user_role'] != 'Staff') {
+require_once __DIR__ . '/../../includes/staff-page-nav.php'; // admins see the admin nav bar
+// staff and admins only; Back goes to the user's own dashboard
+$role = $_SESSION['user_role'] ?? '';
+if (!in_array($role, ['Staff', 'Admin'], true)) {
     header("Location: ../../index.php");
     exit();
 }
+$dashboardLink = $role == 'Admin' ? '../../admin/dashboard.php' : '../../staff/dashboard.php';
 
 $conn = new mysqli("localhost", "root", "", "petsense_db");
 if ($conn->connect_error) die("Connection failed: " . $conn->connect_error);
@@ -19,7 +23,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $stmt->bind_param("issss", $customer_id, $pet_name, $pet_type, $pet_breed, $pet_medicalNotes);
 
     if ($stmt->execute()) {
-        echo "<script>alert('Pet Registered Successfully!'); window.location.href='../../staff/dashboard.php';</script>";
+        echo "<script>alert('Pet Registered Successfully!'); window.location.href='" . $dashboardLink . "';</script>";
         exit();
     } else {
         $error = "Error: " . $conn->error;
@@ -46,14 +50,17 @@ $customers = $conn->query("SELECT customer_id, cust_fullName FROM Customers ORDE
         .back-link { display: inline-block; margin-bottom: 20px; color: #666; text-decoration: none; font-weight: bold; }
         .error { color: #D32F2F; margin-top: 10px; }
     </style>
+    <?php adminNavHead('../..'); // admin nav bar styles, see includes/staff-page-nav.php ?>
 </head>
-<body>
+<body class="<?= bodyClass() ?>">
+<?php if (isAdminView()): adminNav('../..', 'form/pet/pet_register.php'); else: // staff nav bar ?>
 <div class="navbar">
     <div>PetSense - Staff View</div>
     <div>Welcome, <?php echo htmlspecialchars($_SESSION['username'] ?? 'Staff'); ?>!</div>
 </div>
+<?php endif; ?>
 <div class="container">
-    <a href="../../staff/dashboard.php" class="back-link">← Back to Dashboard</a>
+    <a href="<?= $dashboardLink ?>" class="back-link">← Back to Dashboard</a>
     <div class="card">
         <h2>🐾 Register New Pet</h2>
         <?php if (!empty($error)) echo "<p class='error'>$error</p>"; ?>

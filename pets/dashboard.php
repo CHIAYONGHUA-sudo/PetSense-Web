@@ -1,9 +1,21 @@
 <?php
 session_start();
-if (!isset($_SESSION['user_role']) || $_SESSION['user_role'] != 'Staff') {
+require_once __DIR__ . '/../includes/staff-page-nav.php'; // admins see the admin nav bar
+// staff and admins only; Back goes to the user's own dashboard
+$role = $_SESSION['user_role'] ?? '';
+if (!in_array($role, ['Staff', 'Admin'], true)) {
     header("Location: ../index.php");
     exit();
 }
+$dashboardLink = $role == 'Admin' ? '../admin/dashboard.php' : '../staff/dashboard.php';
+
+// token so a delete can't be triggered from another site
+if (empty($_SESSION['csrf'])) {
+    $_SESSION['csrf'] = bin2hex(random_bytes(16));
+}
+// message from edit/delete, shown once (this page doesn't load style.css, so not includes/popup.php)
+$notice = $_SESSION['popup'] ?? null;
+unset($_SESSION['popup']);
 
 $conn = new mysqli("localhost", "root", "", "petsense_db");
 if ($conn->connect_error) die("Connection failed: " . $conn->connect_error);
@@ -40,17 +52,26 @@ if ($search != "") {
         td { padding: 12px; border-bottom: 1px solid #eee; }
         tr:hover { background-color: #f1f8e9; }
         .btn-edit { color: #2196F3; text-decoration: none; font-weight: bold; margin-right: 10px; }
-        .btn-delete { color: #F44336; text-decoration: none; font-weight: bold; }
+        .btn-delete { color: #F44336; background: none; border: none; padding: 0; font: inherit; font-weight: bold; cursor: pointer; }
+        .delete-form { display: inline; }
+        .notice { padding: 12px 16px; margin-bottom: 20px; border-radius: 8px; background-color: #E8F5E9; color: #2E7D32; font-weight: bold; }
+        .notice-error { background-color: #FFEBEE; color: #D32F2F; }
         .back-link { display: inline-block; margin-bottom: 20px; color: #666; text-decoration: none; font-weight: bold; }
     </style>
+    <?php adminNavHead('..'); // admin nav bar styles, see includes/staff-page-nav.php ?>
 </head>
-<body>
+<body class="<?= bodyClass() ?>">
+<?php if (isAdminView()): adminNav('..', 'pets/dashboard.php'); else: // staff nav bar ?>
 <div class="navbar">
     <div>PetSense - Staff View</div>
     <div>Welcome, <?php echo htmlspecialchars($_SESSION['username'] ?? 'Staff'); ?>!</div>
 </div>
+<?php endif; ?>
 <div class="container">
-    <a href="../staff/dashboard.php" class="back-link">← Back to Staff Dashboard</a>
+    <a href="<?= $dashboardLink ?>" class="back-link">← Back to Dashboard</a>
+    <?php if ($notice): ?>
+        <p class="notice <?= $notice['type'] == 'error' ? 'notice-error' : '' ?>" role="status"><?= htmlspecialchars($notice['message']) ?></p>
+    <?php endif; ?>
     <div class="card">
         <div class="top-bar">
             <h2>🐾 Registered Pets</h2>
@@ -73,7 +94,11 @@ if ($search != "") {
                     echo "<td>" . (trim($row['pet_medicalNotes'] ?? '') != '' ? 'Yes' : 'No') . "</td>";
                     echo "<td>
                             <a href='edit_pet.php?pet_id=" . $row['pet_id'] . "' class='btn-edit'>Edit</a>
-                            <a href='delete_pet.php?pet_id=" . $row['pet_id'] . "' onclick=\"return confirm('Delete this pet?');\" class='btn-delete'>Delete</a>
+                            <form action='delete_pet.php' method='POST' class='delete-form' onsubmit=\"return confirm('Delete this pet? This also removes its appointments.');\">
+                                <input type='hidden' name='pet_id' value='" . $row['pet_id'] . "'>
+                                <input type='hidden' name='csrf' value='" . $_SESSION['csrf'] . "'>
+                                <button type='submit' class='btn-delete'>Delete</button>
+                            </form>
                           </td>";
                     echo "</tr>";
                 }
