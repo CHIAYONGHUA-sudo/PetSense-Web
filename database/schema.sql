@@ -77,10 +77,14 @@ CREATE TABLE IF NOT EXISTS Appointments (
     appt_serviceType    ENUM('Vaccination', 'Check-Up', 'Grooming') NOT NULL,
     appt_status         ENUM('Pending', 'Confirmed', 'Completed', 'Cancelled') NOT NULL DEFAULT 'Pending',
     appt_pickUpTime     DATETIME NULL,       -- filled in once known
+    appt_medicineNotes  TEXT NULL,            -- medicine note
     FOREIGN KEY (pet_id)    REFERENCES Pets(pet_id) ON DELETE CASCADE,
     FOREIGN KEY (doctor_id) REFERENCES Doctors(doctor_id),
     FOREIGN KEY (staff_id)  REFERENCES Staffs(staff_id) ON DELETE SET NULL
 );
+
+ALTER TABLE Appointments
+ADD COLUMN IF NOT EXISTS appt_medicineNotes TEXT NULL AFTER appt_pickUpTime;
 
 CREATE TABLE IF NOT EXISTS Payments (
     payment_id      INT AUTO_INCREMENT PRIMARY KEY,

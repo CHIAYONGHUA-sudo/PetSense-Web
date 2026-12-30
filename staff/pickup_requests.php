@@ -4,6 +4,7 @@ if (!isset($_SESSION['user_role']) || $_SESSION['user_role'] != 'Staff') {
     header("Location: ../index.php");
     exit();
 }
+
 $conn = new mysqli("localhost", "root", "", "petsense_db");
 $sql = "SELECT a.appt_id, p.pet_name, a.appt_serviceType, a.appt_status
         FROM Appointments a
@@ -24,27 +25,4 @@ $result = $conn->query($sql);
         table { width: 100%; border-collapse: collapse; }
         th { background-color: #8BC34A; color: white; padding: 12px; text-align: left; }
         td { padding: 12px; border-bottom: 1px solid #eee; }
-        .btn-approve { background-color: #66BB6A; color: white; padding: 6px 12px; text-decoration: none; border-radius: 6px; font-weight: bold; }
-        .back-link { display: inline-block; margin-bottom: 20px; color: #666; text-decoration: none; font-weight: bold; }
-    </style>
-</head>
-<body>
-<div class="navbar"><div>PetSense - Staff View</div></div>
-<div class="card">
-    <a href="dashboard.php" class="back-link">← Back</a>
-    <h2>📦 Pick-up Requests</h2>
-    <table>
-        <tr><th>ID</th><th>Pet Name</th><th>Service</th><th>Status</th><th>Action</th></tr>
-        <?php
-        if ($result && $result->num_rows > 0) {
-            while($row = $result->fetch_assoc()) {
-                echo "<tr><td>#F-" . $row['appt_id'] . "</td><td>" . htmlspecialchars($row['pet_name']) . "</td><td>" . htmlspecialchars($row['appt_serviceType']) . "</td><td>" . htmlspecialchars($row['appt_status']) . "</td><td><a href='approve_pickup.php?appt_id=" . $row['appt_id'] . "' class='btn-approve'>Approve</a></td></tr>";
-            }
-        } else {
-            echo "<tr><td colspan='5' style='text-align:center;'>No pending requests.</td></tr>";
-        }
-        ?>
-    </table>
-</div>
-</body>
-</html>
+        .btn-approve { background-color: #66BB6A; color:

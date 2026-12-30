@@ -1,6 +1,5 @@
 <?php
 session_start();
-// 角色检查（可选，如果测试时没登录可先注释）
 if (!isset($_SESSION['user_role']) || $_SESSION['user_role'] != 'Staff') {
     header("Location: ../../index.php");
     exit();
@@ -9,7 +8,6 @@ if (!isset($_SESSION['user_role']) || $_SESSION['user_role'] != 'Staff') {
 $conn = new mysqli("localhost", "root", "", "petsense_db");
 if ($conn->connect_error) die("Connection failed: " . $conn->connect_error);
 
-// 处理提交
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $customer_id = (int)$_POST['customer_id'];
     $pet_name = trim($_POST['pet_name']);
@@ -21,20 +19,15 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $stmt->bind_param("issss", $customer_id, $pet_name, $pet_type, $pet_breed, $pet_medicalNotes);
 
     if ($stmt->execute()) {
-        echo "<script>
-                alert('Pet Registered Successfully!');
-                window.location.href='../../staff/dashboard.php';
-              </script>";
+        echo "<script>alert('Pet Registered Successfully!'); window.location.href='../../staff/dashboard.php';</script>";
         exit();
     } else {
         $error = "Error: " . $conn->error;
     }
 }
 
-// 获取所有客户（用于下拉菜单）
 $customers = $conn->query("SELECT customer_id, cust_fullName FROM Customers ORDER BY cust_fullName ASC");
 ?>
-
 <!DOCTYPE html>
 <html>
 <head>
@@ -49,68 +42,54 @@ $customers = $conn->query("SELECT customer_id, cust_fullName FROM Customers ORDE
         .form-group { margin-bottom: 18px; }
         label { display: block; font-weight: bold; margin-bottom: 6px; color: #333; }
         input, select, textarea { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 8px; font-family: inherit; }
-        input:focus, select:focus, textarea:focus { outline: none; border-color: #8BC34A; box-shadow: 0 0 5px rgba(139,195,74,0.4); }
         button { background-color: #8BC34A; color: white; padding: 14px; border: none; border-radius: 8px; cursor: pointer; font-size: 16px; font-weight: bold; width: 100%; margin-top: 10px; }
-        button:hover { background-color: #689F38; }
         .back-link { display: inline-block; margin-bottom: 20px; color: #666; text-decoration: none; font-weight: bold; }
         .error { color: #D32F2F; margin-top: 10px; }
     </style>
 </head>
 <body>
-
 <div class="navbar">
     <div>PetSense - Staff View</div>
     <div>Welcome, <?php echo htmlspecialchars($_SESSION['username'] ?? 'Staff'); ?>!</div>
 </div>
-
 <div class="container">
     <a href="../../staff/dashboard.php" class="back-link">← Back to Dashboard</a>
-
     <div class="card">
         <h2>🐾 Register New Pet</h2>
-
         <?php if (!empty($error)) echo "<p class='error'>$error</p>"; ?>
-
         <form method="POST">
             <div class="form-group">
                 <label>Customer (Owner)</label>
                 <select name="customer_id" required>
                     <option value="">-- Select Customer --</option>
                     <?php while($c = $customers->fetch_assoc()): ?>
-                        <option value="<?php echo $c['customer_id']; ?>">
-                            <?php echo htmlspecialchars($c['cust_fullName']); ?>
-                        </option>
+                        <option value="<?php echo $c['customer_id']; ?>"><?php echo htmlspecialchars($c['cust_fullName']); ?></option>
                     <?php endwhile; ?>
                 </select>
             </div>
-
             <div class="form-group">
                 <label>Pet Name</label>
-                <input type="text" name="pet_name" placeholder="e.g. Comot" required>
+                <input type="text" name="pet_name" required>
             </div>
-
             <div class="form-group">
                 <label>Pet Type</label>
                 <select name="pet_type" required>
                     <option value="">-- Select Type --</option>
-                    <option value="Dog">Dog</option>
                     <option value="Cat">Cat</option>
-                    <option value="Bird">Bird</option>
+                    <option value="Dog">Dog</option>
                     <option value="Rabbit">Rabbit</option>
+                    <option value="Bird">Bird</option>
                     <option value="Other">Other</option>
                 </select>
             </div>
-
             <div class="form-group">
                 <label>Breed (Optional)</label>
-                <input type="text" name="pet_breed" placeholder="e.g. Persian">
+                <input type="text" name="pet_breed">
             </div>
-
             <div class="form-group">
                 <label>Medical Notes (Optional)</label>
-                <textarea name="pet_medicalNotes" rows="4" placeholder="Any important medical notes for this pet..."></textarea>
+                <textarea name="pet_medicalNotes" rows="4"></textarea>
             </div>
-
             <button type="submit">Register Pet</button>
         </form>
     </div>
