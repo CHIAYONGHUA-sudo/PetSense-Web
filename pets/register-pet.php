@@ -12,7 +12,7 @@ include '../includes/customer-head.php';
             <?php if ($isGuest): ?>
                 <p class="empty-note">Sign up or log in to register a pet.</p>
             <?php else: ?>
-            <form action="save-pet.php" method="POST">
+            <form action="save_pet.php" method="POST">
                 <?= csrfField() ?>
                 <label class="field"><span>Pet name</span><input type="text" name="pet_name" maxlength="100" required></label>
                 <label class="field"><span>Type</span>
