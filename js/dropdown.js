@@ -26,3 +26,18 @@ document.addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeAll();
 });
+
+// a menu that would stick out past the right edge (narrow screens) opens right-aligned instead
+// (closed menus are only invisible, so they'd still add a sideways scrollbar)
+function fitMenus() {
+    dropboxes.forEach(box => {
+        const menu = box.querySelector('.dropbox-menu');
+        if (!menu || box.classList.contains('profile')) return; // the profile menu is right-aligned already
+        menu.classList.remove('dropbox-menu-right');
+        if (menu.getBoundingClientRect().right > document.documentElement.clientWidth) {
+            menu.classList.add('dropbox-menu-right');
+        }
+    });
+}
+fitMenus();
+addEventListener('resize', fitMenus);

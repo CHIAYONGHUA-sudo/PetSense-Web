@@ -1,0 +1,4 @@
+# users' pictures stay out of git; keep the folder and its .htaccess
+*
+!.gitignore
+!.htaccess

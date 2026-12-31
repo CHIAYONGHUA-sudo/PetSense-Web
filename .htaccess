@@ -1,0 +1,4 @@
+# the clinic is in Malaysia; XAMPP starts PHP on Berlin time, 7 hours behind
+<IfModule php_module>
+    php_value date.timezone "Asia/Kuala_Lumpur"
+</IfModule>

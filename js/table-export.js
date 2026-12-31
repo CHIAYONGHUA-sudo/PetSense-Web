@@ -1,5 +1,6 @@
 // [data-export-table=id] downloads that table's visible rows as an Excel file (.xlsx)
 // data-export-name = file and sheet name, today's date is added to the file name
+// a cell's data-export-value is saved instead of its text, e.g. 1250.00 for "RM 1,250.00" so Excel can add it up
 // columns are sized to fit their longest value, the header row is bold and stays in view
 
 document.querySelectorAll('[data-export-table]').forEach(button => {
@@ -10,7 +11,7 @@ document.querySelectorAll('[data-export-table]').forEach(button => {
         // header + rows still shown by the filters, skipping "no results" rows
         const rows = [table.tHead.rows[0], ...[...table.tBodies[0].rows]
             .filter(row => !row.hidden && !row.classList.contains('empty-row'))]
-            .map(row => [...row.cells].map(cell => cell.textContent.trim().replace(/\s+/g, ' ')));
+            .map(row => [...row.cells].map(cell => (cell.dataset.exportValue ?? cell.textContent).trim().replace(/\s+/g, ' ')));
 
         const blob = new Blob([buildXlsx(rows, name)], {
             type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
@@ -32,7 +33,7 @@ function buildXlsx(rows, sheetName) {
     // 0 -> A, 25 -> Z, 26 -> AA
     const colName = i => (i >= 26 ? colName(Math.floor(i / 26) - 1) : '') + String.fromCharCode(65 + (i % 26));
 
-    // plain numbers become real numbers (so Excel can add them up); "06" or "CST-06" stay text
+    // plain numbers become real numbers (so Excel can add them up); "06" or "CST-006" stay text
     const isNumber = text => /^-?(0|[1-9]\d*)(\.\d+)?$/.test(text);
 
     // style ids from styles.xml: 0 normal, 1 bold header, 2 number with 2 decimals

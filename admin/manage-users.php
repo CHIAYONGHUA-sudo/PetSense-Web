@@ -19,7 +19,7 @@ $view = ($_GET['view'] ?? '') == 'users' ? 'users' : 'staff';
 fillMissingStaffCodes($conn);
 
 $result = $conn->query("
-    SELECT user_id, CONCAT('DOC-', LPAD(doctor_id, 2, '0')) AS code, doctor_fullName AS name,
+    SELECT user_id, " . idCodeSql('DOC', 'doctor_id') . " AS code, doctor_fullName AS name,
         CONCAT('Doctor (', doctor_specialization, ')') AS position, 1 AS is_doctor
     FROM Doctors
     UNION ALL
@@ -35,12 +35,7 @@ $draftRows = $result->fetch_all(MYSQLI_ASSOC);
 
 $result = $conn->query("
     SELECT u.user_id, u.username, u.user_email, u.user_role, u.created_at, u.user_emailVerified, u.user_approved,
-        COALESCE(
-            s.staff_code,
-            CONCAT('DOC-', LPAD(d.doctor_id, 2, '0')),
-            CONCAT('CST-', LPAD(c.customer_id, 2, '0')),
-            CONCAT(IF(u.user_role = 'Admin', 'ADM-', 'USR-'), LPAD(u.user_id, 2, '0'))
-        ) AS code,
+        " . accountCodeSql() . " AS code,
         s.staff_id IS NOT NULL AS is_staff, c.customer_id IS NOT NULL AS is_customer
     FROM Users u
     LEFT JOIN Staffs s    ON s.user_id = u.user_id
@@ -61,50 +56,9 @@ $conn->close();
     <link rel="stylesheet" href="../css/style.css?v=<?= filemtime(__DIR__ . '/../css/style.css') ?>">
 </head>
 <body class="full-height">
-    <nav class="nav-bar">
-        <a href="dashboard.php" class="nav-brand">PetSense</a>
-        <div class="dropbox">
-            <button type="button" class="dropbox-toggle" aria-expanded="false">PetForm</button>
-            <div class="dropbox-menu">
-                <a href="../form/overview.php">Overview</a>
-                <a href="../form/submit.php">Submit a Form</a>
-            </div>
-        </div>
-        <div class="dropbox">
-            <button type="button" class="dropbox-toggle" aria-expanded="false">My Pets</button>
-            <div class="dropbox-menu">
-                <a href="../pets/register-pet.php">Register a Pet</a>
-                <a href="../pets/overview.php">Overview</a>
-            </div>
-        </div>
-        <div class="dropbox">
-            <button type="button" class="dropbox-toggle" aria-expanded="false">Support</button>
-            <div class="dropbox-menu">
-                <a href="../support/contact.php">Contact Us</a>
-                <a href="../support/faq.php">FAQ</a>
-            </div>
-        </div>
-        <div class="dropbox">
-            <button type="button" class="dropbox-toggle nav-bar-highlight" aria-expanded="false">Admin</button>
-            <div class="dropbox-menu">
-                <a href="manage-users.php" class="drop-box-highlighted" aria-current="page">Manage Users</a>
-                <a href="appointments.php">Appointments</a>
-                <a href="payments/payment-sheet.php">Payments</a>
-            </div>
-        </div>
-
-        <div class="dropbox profile">
-            <button type="button" class="dropbox-toggle" aria-expanded="false" aria-label="Profile">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zm0 14a8 8 0 0 1-6.2-2.95C7.2 15.3 9.5 14.5 12 14.5s4.8.8 6.2 2.55A8 8 0 0 1 12 20z"/>
-                </svg>
-            </button>
-            <div class="dropbox-menu">
-                <a href="../user/settings.php">Settings</a>
-                <a href="../logout.php">Log Out</a>
-            </div>
-        </div>
-    </nav>
+    <?php // shared nav bar: PetForm/Pets/Admin menus by role, see includes/customer-nav.php
+    $root = '..'; $isGuest = false; $navCurrent = 'admin/manage-users.php';
+    include __DIR__ . '/../includes/customer-nav.php'; ?>
 
     <main class="container">
         <div class="page-header">
@@ -121,7 +75,7 @@ $conn->close();
         <div class="filter">
             <!-- Staffs filter -->
             <div class="tab-panel filter-bar" data-tab="staff" data-filter-table="staff-list" <?= $view == 'staff' ? '' : 'hidden' ?>>
-                <input type="text" list="staff-id-options" data-col="0" placeholder="Staff ID" aria-label="Filter by staff ID">
+                <input type="text" list="staff-id-options" data-col="0" data-sort="text" placeholder="Staff ID" aria-label="Filter by staff ID">
                 <datalist id="staff-id-options"></datalist>
                 <input type="text" list="staff-name-options" data-col="1" placeholder="Staff name" aria-label="Filter by staff name">
                 <datalist id="staff-name-options"></datalist>
@@ -133,7 +87,7 @@ $conn->close();
 
             <!-- Users filter -->
             <div class="tab-panel filter-bar" data-tab="users" data-filter-table="users-list" <?= $view == 'users' ? '' : 'hidden' ?>>
-                <input type="text" list="user-id-options" data-col="0" placeholder="User ID" aria-label="Filter by user ID">
+                <input type="text" list="user-id-options" data-col="0" data-sort="text" placeholder="User ID" aria-label="Filter by user ID">
                 <datalist id="user-id-options"></datalist>
                 <input type="text" list="user-name-options" data-col="1" placeholder="Username" aria-label="Filter by username">
                 <datalist id="user-name-options"></datalist>
@@ -216,7 +170,7 @@ $conn->close();
             <div class="tab-panel" data-tab="users" <?= $view == 'users' ? '' : 'hidden' ?>>
                 <table class="dash-table table-fixed" id="users-list">
                     <colgroup>
-                        <col style="width: 5.5em;">  <!-- User ID -->
+                        <col style="width: 6.5em;">  <!-- User ID -->
                         <col style="width: 18%;">    <!-- Username -->
                         <col>                        <!-- Email -->
                         <col style="width: 7em;">    <!-- Role -->

@@ -16,7 +16,11 @@ $mailSettings = [
     "fromName"  => "PetSense",
 ];
 
-// staff ID prefix per position, e.g. RSP-01; positions not listed use their first 3 letters
+// positions suggested on the Add/Edit Staff form (any other can be typed), add new ones here
+// Doctor is special: it asks for a specialization and licence no., and customers can book them
+$staffPositions = ["Receptionist", "Doctor", "Nurse", "Groomer", "Vet Assistant"];
+
+// staff ID prefix per position, e.g. RSP-001; positions not listed use their first 3 letters
 $staffCodePrefixes = [
     "Doctor"       => "DOC",
     "Receptionist" => "RSP",

@@ -11,3 +11,22 @@
 .faq details { background: var(--surface, #fff); border: 1px solid var(--border, #d6dfc8); border-radius: 8px; padding: 10px 16px; margin-bottom: 8px; }
 .faq summary { cursor: pointer; font-weight: bold; }
 .faq details p { margin: 8px 0 2px; }
+
+/* status tracker: current status and one slim progress bar */
+.track-simple { min-width: 130px; }
+.track-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 5px; }
+.track-label { font-weight: bold; }
+.track-step { font-size: 12px; color: #6b7c6b; }
+.track-bar { display: block; height: 6px; border-radius: 3px; background: var(--border, #c5e1a5); overflow: hidden; }
+.track-bar > span { display: block; height: 100%; border-radius: 3px; background: var(--primary, #558b2f); }
+.track-simple.is-pending .track-bar > span { background: #f2a900; }
+
+/* booking slots */
+.slot-field { margin: 12px 0 0; padding: 0; border: 0; }
+.slot-field legend { padding: 0; font-weight: bold; }
+.slot-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.slot { position: relative; margin: 0; }
+.slot input { position: absolute; opacity: 0; width: auto; margin: 0; }
+.slot span { display: inline-block; padding: 6px 14px; border: 1px solid var(--primary, #558b2f); border-radius: 6px; cursor: pointer; }
+.slot input:checked + span { background: var(--primary, #558b2f); color: #fff; }
+.slot input:focus-visible + span { outline: 3px solid #f2a900; outline-offset: 2px; }

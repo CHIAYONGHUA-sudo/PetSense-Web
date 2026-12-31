@@ -9,11 +9,14 @@ if (($_SESSION['role'] ?? '') != "Admin") {
 }
 
 require '../../db_connect.php';
+require '../../includes/id-codes.php';
 
+// display only, for finance to read or export: who paid, how much, and what is still owed
 // payment -> appointment -> pet -> customer -> user (for the email)
 $result = $conn->query("
-    SELECT p.payment_id, CONCAT('CST-', LPAD(c.customer_id, 2, '0')) AS customer_code, u.user_email,
-        p.cost, p.paid_amount, p.payment_date, p.payment_status
+    SELECT p.payment_id, " . idCodeSql('CST', 'c.customer_id') . " AS customer_code, c.cust_fullName, u.user_email,
+        p.cost, p.paid_amount, IF(p.payment_status = 'Refunded', 0, GREATEST(p.cost - p.paid_amount, 0)) AS balance,
+        p.payment_date, p.payment_status
     FROM Payments p
     JOIN Appointments a ON a.appt_id = p.appt_id
     JOIN Pets pe        ON pe.pet_id = a.pet_id
@@ -41,50 +44,9 @@ $statusBadges = [
     <link rel="stylesheet" href="../../css/style.css?v=<?= filemtime(__DIR__ . '/../../css/style.css') ?>">
 </head>
 <body class="full-height">
-    <nav class="nav-bar">
-        <a href="../dashboard.php" class="nav-brand">PetSense</a>
-        <div class="dropbox">
-            <button type="button" class="dropbox-toggle" aria-expanded="false">PetForm</button>
-            <div class="dropbox-menu">
-                <a href="../../form/overview.php">Overview</a>
-                <a href="../../form/submit.php">Submit a Form</a>
-            </div>
-        </div>
-        <div class="dropbox">
-            <button type="button" class="dropbox-toggle" aria-expanded="false">My Pets</button>
-            <div class="dropbox-menu">
-                <a href="../../pets/register-pet.php">Register a Pet</a>
-                <a href="../../pets/overview.php">Overview</a>
-            </div>
-        </div>
-        <div class="dropbox">
-            <button type="button" class="dropbox-toggle" aria-expanded="false">Support</button>
-            <div class="dropbox-menu">
-                <a href="../../support/contact.php">Contact Us</a>
-                <a href="../../support/faq.php">FAQ</a>
-            </div>
-        </div>
-        <div class="dropbox">
-            <button type="button" class="dropbox-toggle nav-bar-highlight" aria-expanded="false">Admin</button>
-            <div class="dropbox-menu">
-                <a href="../manage-users.php">Manage Users</a>
-                <a href="../appointments.php">Appointments</a>
-                <a href="payment-sheet.php" class="drop-box-highlighted" aria-current="page">Payments</a>
-            </div>
-        </div>
-
-        <div class="dropbox profile">
-            <button type="button" class="dropbox-toggle" aria-expanded="false" aria-label="Profile">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zm0 14a8 8 0 0 1-6.2-2.95C7.2 15.3 9.5 14.5 12 14.5s4.8.8 6.2 2.55A8 8 0 0 1 12 20z"/>
-                </svg>
-            </button>
-            <div class="dropbox-menu">
-                <a href="../../user/settings.php">Settings</a>
-                <a href="../../logout.php">Log Out</a>
-            </div>
-        </div>
-    </nav>
+    <?php // shared nav bar: PetForm/Pets/Admin menus by role, see includes/customer-nav.php
+    $root = '../..'; $isGuest = false; $navCurrent = 'admin/payments/payment-sheet.php';
+    include __DIR__ . '/../../includes/customer-nav.php'; ?>
 
     <main class="container">
         <div class="page-header">
@@ -93,11 +55,13 @@ $statusBadges = [
 
         <div class="row">
             <div class="filter-bar" data-filter-table="payment-list">
-                <input type="text" list="payment-customer-options" data-col="0" placeholder="Customer ID" aria-label="Filter by customer ID">
+                <input type="text" list="payment-customer-options" data-col="0" data-sort="text" placeholder="Customer ID" aria-label="Filter by customer ID">
                 <datalist id="payment-customer-options"></datalist>
-                <input type="text" list="payment-email-options" data-col="1" placeholder="Email" aria-label="Filter by email">
+                <input type="text" list="payment-name-options" data-col="1" placeholder="Customer name" aria-label="Filter by customer name">
+                <datalist id="payment-name-options"></datalist>
+                <input type="text" list="payment-email-options" data-col="2" placeholder="Email" aria-label="Filter by email">
                 <datalist id="payment-email-options"></datalist>
-                <select data-col="5" aria-label="Filter by status">
+                <select data-col="7" aria-label="Filter by status">
                     <option value="">All statuses</option>
                 </select>
                 <button type="button" class="btn btn-small filter-clear">Clear</button>
@@ -113,18 +77,23 @@ $statusBadges = [
             <table class="dash-table table-fixed" id="payment-list">
                 <colgroup>
                     <col style="width: 8em;">   <!-- Customer ID -->
+                    <col>                       <!-- Customer Name -->
                     <col>                       <!-- Email -->
-                    <col style="width: 9em;">   <!-- Fee -->
-                    <col style="width: 9em;">   <!-- Paid Amount -->
-                    <col style="width: 9em;">   <!-- Paid Date -->
-                    <col style="width: 9em;">   <!-- Status -->
+                    <col style="width: 6em;">   <!-- Fee -->
+                    <col style="width: 6em;">   <!-- Paid -->
+                    <col style="width: 7.5em;"> <!-- Balance -->
+                    <col style="width: 7em;">   <!-- Paid Date -->
+                    <col style="width: 7em;">   <!-- Status -->
                 </colgroup>
                 <thead>
                     <tr>
                         <th>Customer ID</th>
+                        <th>Customer Name</th>
                         <th>Email</th>
                         <th class="num">Fee (RM)</th>
-                        <th class="num">Paid Amount (RM)</th>
+                        <th class="num">Paid (RM)</th>
+                        <!-- fee minus what's been paid; refunded ones owe nothing -->
+                        <th class="num">Balance (RM)</th>
                         <th>Paid Date</th>
                         <th>Status</th>
                     </tr>
@@ -133,12 +102,15 @@ $statusBadges = [
                     <?php foreach ($paymentRows as $row): ?>
                         <tr>
                             <td><?= $row['customer_code'] ?></td>
+                            <td><?= htmlspecialchars($row['cust_fullName']) ?></td>
                             <!-- click to copy; js/popup.js shows the pop-up -->
                             <td data-filter-value="<?= htmlspecialchars($row['user_email']) ?>">
                                 <button type="button" class="copy-text" data-copy="<?= htmlspecialchars($row['user_email']) ?>" title="Click to copy"><?= htmlspecialchars($row['user_email']) ?></button>
                             </td>
-                            <td class="num"><?= number_format($row['cost'], 2) ?></td>
-                            <td class="num"><?= number_format($row['paid_amount'], 2) ?></td>
+                            <!-- data-export-value: no thousands comma, so Excel can add them up -->
+                            <td class="num" data-export-value="<?= $row['cost'] ?>"><?= number_format($row['cost'], 2) ?></td>
+                            <td class="num" data-export-value="<?= $row['paid_amount'] ?>"><?= number_format($row['paid_amount'], 2) ?></td>
+                            <td class="num" data-export-value="<?= $row['balance'] ?>"><?= number_format($row['balance'], 2) ?></td>
                             <!-- blank until something is paid -->
                             <td><?= $row['payment_date'] ? date('d M Y', strtotime($row['payment_date'])) : '—' ?></td>
                             <td data-filter-value="<?= $row['payment_status'] ?>" style="text-align: center;">
@@ -147,7 +119,7 @@ $statusBadges = [
                         </tr>
                     <?php endforeach; ?>
                     <?php if (!$paymentRows): ?>
-                        <tr class="empty-row"><td colspan="6">No payments yet.</td></tr>
+                        <tr class="empty-row"><td colspan="8">No payments yet.</td></tr>
                     <?php endif; ?>
                 </tbody>
             </table>

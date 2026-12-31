@@ -1,9 +1,14 @@
 <?php
 session_start();
-if (!isset($_SESSION['user_role']) || $_SESSION['user_role'] != 'Staff') {
+require_once __DIR__ . '/../../includes/staff-page-nav.php'; // admins see the admin nav bar
+// staff and admins (the admin nav links here too)
+$role = $_SESSION['user_role'] ?? '';
+if (!in_array($role, ['Staff', 'Admin'], true)) {
     header("Location: ../../index.php");
     exit();
 }
+// "Back to Dashboard" goes to each role's own dashboard
+$dashboardLink = $role == 'Admin' ? '../../admin/dashboard.php' : '../../staff/dashboard.php';
 
 $conn = new mysqli("localhost", "root", "", "petsense_db");
 if ($conn->connect_error) die("Connection failed: " . $conn->connect_error);
@@ -27,7 +32,7 @@ $result = $stmt->get_result();
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Appointments - Staff</title>
+    <title>Appointments - <?php echo $role == 'Admin' ? 'Admin' : 'Staff'; ?></title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
         body { background-color: #f4f6f8; color: #333; }
@@ -51,16 +56,20 @@ $result = $stmt->get_result();
         .btn-edit { background-color: #2196F3; color: white; padding: 5px 10px; text-decoration: none; border-radius: 5px; font-size: 12px; }
         .back-link { display: inline-block; margin-bottom: 20px; color: #666; text-decoration: none; font-weight: bold; }
     </style>
+    <?php adminNavHead('../..'); // admin nav bar styles, see includes/staff-page-nav.php ?>
 </head>
-<body>
+<body class="<?= bodyClass() ?>">
 
-<div class="navbar">
-    <div>PetSense - Staff View</div>
-    <div>Welcome, <?php echo htmlspecialchars($_SESSION['username'] ?? 'Staff'); ?>!</div>
-</div>
+<?php if (isAdminView()): adminNav('../..', 'view/appoinment/view_appoinments.php'); else: ?>
+    <!-- staff navbar -->
+    <div class="navbar">
+        <div>PetSense - Staff View</div>
+        <div>Welcome, <?php echo htmlspecialchars($_SESSION['username'] ?? 'Staff'); ?>!</div>
+    </div>
+<?php endif; ?>
 
 <div class="container">
-    <a href="../../staff/dashboard.php" class="back-link">← Back to Dashboard</a>
+    <a href="<?php echo $dashboardLink; ?>" class="back-link">← Back to Dashboard</a>
     <div class="card">
         <div class="top-bar">
             <h2>📅 Appointments for <?php echo date('d M Y', strtotime($selected_date)); ?></h2>

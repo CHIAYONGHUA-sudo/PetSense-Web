@@ -5,7 +5,7 @@
 //   $returnTo    'add-staff' or 'view-staff'
 //   $values      field values, or []
 //   $userId      0 when adding
-//   $positions   suggestions for Position
+//   $positions   suggestions for Position, from staffPositions() in includes/staff-codes.php
 //   $draftId     optional, the draft being continued
 //   $backLink    where Back/Cancel (and saving) go, from backUrl() in includes/back-link.php
 
@@ -18,6 +18,10 @@
 $draftId = $draftId ?? 0;
 $isEdit = $userId > 0;
 $val = fn($key) => htmlspecialchars($values[$key] ?? '');
+
+// staff can't be turned into doctors by an edit, so Doctor is only suggested when adding
+$suggestions = $isEdit ? array_filter($positions, fn($p) => !isDoctorPosition($p)) : $positions;
+$isDoctor    = !$isEdit && isDoctorPosition($values['position'] ?? '');
 ?>
 <form action="<?= $formAction ?>" method="POST" class="staff-form">
     <input type="hidden" name="csrf" value="<?= $_SESSION['csrf'] ?>">
@@ -27,27 +31,40 @@ $val = fn($key) => htmlspecialchars($values[$key] ?? '');
     <input type="hidden" name="back" value="<?= htmlspecialchars($backLink) ?>">
 
     <div class="form-grid">
-        <!-- Full Name | Phone Number -->
+        <!-- Full Name | (Company) Position -->
         <label class="field">
             <span>Staff Name</span>
             <input type="text" name="fullName" maxlength="100" autocomplete="off" value="<?= $val('fullName') ?>" required>
         </label>
         <label class="field">
-            <span>Phone Number</span>
-            <input type="tel" name="phoneNumber" inputmode="tel" pattern="\+?[0-9 \-]{7,19}" maxlength="20"
-                title="Digits only, optionally starting with + (spaces and dashes allowed)" autocomplete="off" value="<?= $val('phoneNumber') ?>" required>
-        </label>
-
-        <!-- (Company) Position | (Company) Email -->
-        <label class="field">
             <span>Position</span>
-            <input type="text" name="position" list="position-options" maxlength="100" placeholder="e.g. Receptionist" autocomplete="off" value="<?= $val('position') ?>" required>
+            <!-- pick from the list or type any other position -->
+            <input type="text" name="position" id="position" list="position-options" maxlength="100" placeholder="e.g. Receptionist" autocomplete="off" value="<?= $val('position') ?>" required>
             <datalist id="position-options">
-                <?php foreach ($positions as $position): ?>
-                    <option value="<?= htmlspecialchars($position) ?>">
+                <?php foreach ($suggestions as $suggestion): ?>
+                    <option value="<?= htmlspecialchars($suggestion) ?>">
                 <?php endforeach; ?>
             </datalist>
         </label>
+
+        <!-- staff: Phone Number | doctors: Specialization, Licence No. (what the Doctors table keeps); swapped by the script below -->
+        <label class="field" data-for="staff" <?= $isDoctor ? 'hidden' : '' ?>>
+            <span>Phone Number</span>
+            <input type="tel" name="phoneNumber" inputmode="tel" pattern="\+?[0-9 \-]{7,19}" maxlength="20"
+                title="Digits only, optionally starting with + (spaces and dashes allowed)" autocomplete="off" value="<?= $val('phoneNumber') ?>" required <?= $isDoctor ? 'disabled' : '' ?>>
+        </label>
+        <?php if (!$isEdit): ?>
+            <label class="field" data-for="doctor" <?= $isDoctor ? '' : 'hidden' ?>>
+                <span>Specialization</span>
+                <input type="text" name="specialization" maxlength="100" placeholder="e.g. General Practice" autocomplete="off" value="<?= $val('specialization') ?>" required <?= $isDoctor ? '' : 'disabled' ?>>
+            </label>
+            <label class="field" data-for="doctor" <?= $isDoctor ? '' : 'hidden' ?>>
+                <span>Licence No.</span>
+                <input type="text" name="licenseNo" maxlength="50" placeholder="e.g. VET-0001" autocomplete="off" value="<?= $val('licenseNo') ?>" required <?= $isDoctor ? '' : 'disabled' ?>>
+            </label>
+        <?php endif; ?>
+
+        <!-- (Company) Email -->
         <label class="field">
             <span>Work Email</span>
             <input type="email" name="email" maxlength="100" autocomplete="off" value="<?= $val('email') ?>" required>
@@ -79,3 +96,21 @@ $val = fn($key) => htmlspecialchars($values[$key] ?? '');
         <?php endif; ?>
     </div>
 </form>
+<?php if (!$isEdit): ?>
+<script>
+    // picking or typing Doctor swaps the phone number for specialization and licence no.
+    (() => {
+        const position = document.getElementById('position');
+        const update = () => {
+            const isDoctor = position.value.trim().toLowerCase() === 'doctor';
+            document.querySelectorAll('.staff-form [data-for]').forEach(field => {
+                const show = (field.dataset.for === 'doctor') === isDoctor;
+                field.hidden = !show;
+                field.querySelector('input').disabled = !show; // disabled: not required, not sent
+            });
+        };
+        position.addEventListener('input', update);
+        window.addEventListener('pageshow', update); // the browser may refill the form on Back
+    })();
+</script>
+<?php endif; ?>
