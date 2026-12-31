@@ -159,7 +159,7 @@ SELECT user_id, 'Casey Customer', '012-345 6789', '12 Jalan Test, Kuala Lumpur' 
 INSERT IGNORE INTO Staffs (user_id, staff_fullName, staff_position)
 SELECT user_id, 'Sam Staff', 'Receptionist' FROM Users WHERE username = 'staff';
 INSERT IGNORE INTO Doctors (user_id, doctor_fullName, doctor_specialization, doctor_licenseNo)
-SELECT user_id, 'Dana Doctor', 'General Practice', 'VET-0001' FROM Users WHERE username = 'doctor';
+SELECT user_id, 'Dr Alinah', 'General Practice', 'VET-0001' FROM Users WHERE username = 'doctor';
 
 INSERT INTO Users (username, user_email, user_password, user_role)
 VALUES ('cust1', 'cust1@test.com', '$2y$12$miB18fDVLXXlkErgNuheE.U//NIrAeX5OlasjDX9ADb7Z0XBifid2', 'Customer');
