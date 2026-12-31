@@ -22,6 +22,17 @@ $level = $picked ? max(array_map(function ($k) use ($symptoms) { return $symptom
 $petId = (int)($_GET['pet'] ?? 0);
 $book = '../form/submit.php' . ($petId ? '?pet=' . $petId : '');
 $checked = isset($_GET['sym']); // the form was sent
+$tips = [
+    'vomit'  => ['Keep fresh water available and offer small sips often.', 'Note how often it happens and take a photo if there is blood.'],
+    'eat'    => ['Note when your pet last ate and drank.', 'For rabbits and birds, call the clinic today without waiting.'],
+    'limp'   => ['Keep your pet resting and stop jumping or running.', 'Do not give human painkillers, as many are poisonous to pets.'],
+    'eye'    => ['Gently wipe away discharge with a clean, damp cloth.', 'Do not use human eye drops, and stop your pet rubbing the eye.'],
+    'lump'   => ['Take a photo and note its size so you can see changes.', 'Do not squeeze or try to drain it.'],
+    'itch'   => ['Check the skin and fur for fleas, redness or sores.', 'Think about any new food, shampoo or bedding.'],
+    'sneeze' => ['Keep your pet away from smoke, dust and sprays.', 'Keep it apart from other pets and watch for discharge.'],
+    'quiet'  => ['Give your pet a calm, comfortable place to rest.', 'Check that it is still eating, drinking and using the toilet.'],
+    'nails'  => ['Brush gently, a little at a time.', 'Ask a groomer to trim nails and remove mats instead of cutting close to the skin.'],
+];
 include '../includes/customer-head.php';
 ?>
     <main class="container cust-wrap">
@@ -36,7 +47,15 @@ include '../includes/customer-head.php';
         <?php elseif ($level === 1): ?>
             <div class="sym-result sym-1"><strong>Mild for now.</strong> Watch your pet for 2 to 3 days. If it continues or gets worse, book a check-up.<br><a href="<?= h($book) ?>" class="btn no-guest">Book a Check-Up</a></div>
         <?php endif; ?>
-
+<?php if ($level === 1 || $level === 2): ?>
+    <div class="cust-card">
+        <h2>Suggestions</h2>
+        <?php foreach ($picked as $k): ?>
+            <p><strong><?= h($symptoms[$k][0]) ?></strong></p>
+            <ul><?php foreach ($tips[$k] as $tip): ?><li><?= h($tip) ?></li><?php endforeach; ?></ul>
+        <?php endforeach; ?>
+    </div>
+<?php endif; ?>
         <form method="get" class="cust-card">
             <?php if ($pets): ?>
                 <label class="field"><span>Which pet? (optional)</span>
